@@ -10,17 +10,19 @@ export type CurrentUser = { id: string; role: Role; fullName: string };
 /** The signed-in user, or null. Throws when the service does not answer. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const supabase = await createClient();
-  // getUser asks the auth server, so a forged cookie is not believed.
-  const { data, error } = await supabase.auth.getUser();
+  // The token is checked locally first, only to learn whose profile to read.
+  const token = await supabase.auth.getClaims();
+  if (isAuthRetryableFetchError(token.error)) throw new Error("Sign-in service unavailable");
+  if (!token.data) return null;
+
+  // getUser asks the auth server, so an ended session is not believed. Both calls run together.
+  const [{ data, error }, profile] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("role, full_name").eq("id", token.data.claims.sub).maybeSingle(),
+  ]);
   if (isAuthRetryableFetchError(error)) throw new Error("Sign-in service unavailable");
   if (!data.user) return null;
-
-  const profile = await supabase
-    .from("profiles")
-    .select("role, full_name")
-    .eq("id", data.user.id)
-    .single();
-  if (profile.error) throw new Error("Profile could not be read");
+  if (profile.error || !profile.data) throw new Error("Profile could not be read");
 
   return { id: data.user.id, role: profile.data.role as Role, fullName: profile.data.full_name };
 });

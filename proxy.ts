@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // getClaims refreshes an expired session. With this project's signing keys it checks the
+  // token here, so a request does not wait for the auth server twice.
+  await supabase.auth.getClaims();
 
   return response;
 }

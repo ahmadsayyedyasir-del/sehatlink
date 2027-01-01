@@ -65,15 +65,24 @@ export async function listDoctors(filters: DoctorFilters): Promise<ListedDoctor[
   );
 }
 
-export async function listSpecialties() {
+type Specialty = { id: string; nameEn: string; nameUr: string };
+
+// The list is public, the same for everyone and changes only with the seed script.
+const SPECIALTY_MINUTES = 10;
+let specialtyCache: { until: number; list: Specialty[] } | undefined;
+
+export async function listSpecialties(): Promise<Specialty[]> {
+  if (specialtyCache && Date.now() < specialtyCache.until) return specialtyCache.list;
   const supabase = await createClient();
   const { data, error } = await supabase.from("specialties").select("id, name_en, name_ur").order("name_en");
   if (error) throw new Error("Specialties could not be read");
-  return (data as { id: string; name_en: string; name_ur: string }[]).map((row) => ({
+  const list = (data as { id: string; name_en: string; name_ur: string }[]).map((row) => ({
     id: row.id,
     nameEn: row.name_en,
     nameUr: row.name_ur,
   }));
+  specialtyCache = { until: Date.now() + SPECIALTY_MINUTES * 60_000, list };
+  return list;
 }
 
 /** An approved doctor, or null. */
