@@ -33,3 +33,9 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 | Node.js 22.12 or newer | Vitest requires it. |
 | Ranking works only inside the chosen specialty | A higher score must never move a patient to the wrong kind of doctor. |
 | No new features after Sunday 3 January, 2 pm | Time to test before Monday. |
+
+## 1 January 2027: language
+
+- The language switch is a server action that sets the `lang` cookie. It writes no business data.
+- Every page is rendered on demand, because the layout reads the cookie.
+- Inter and Noto Nastaliq Urdu come through `next/font`, which serves them from our own server. The first build needs the internet.

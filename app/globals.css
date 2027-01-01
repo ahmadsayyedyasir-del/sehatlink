@@ -1,1 +1,33 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-primary: #0f766e;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-page: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-danger: #b91c1c;
+  --color-soon: #b45309;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+/* Outside any layer, so it wins over the line height of the text size utilities. */
+:lang(ur) {
+  font-family: var(--font-nastaliq), serif;
+  line-height: 2.2;
+}
+
+:lang(en) {
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
