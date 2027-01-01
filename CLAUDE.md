@@ -142,7 +142,7 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | `POST /appointments/:id/complete` | Doctor | Mark completed |
 | `PATCH /admin/doctors/:id` | Admin | Approve or reject |
 
-`POST /symptom-checks` returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion }`. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
+`POST /symptom-checks` takes `{ text, ageYears?, sex?, consent, answer? }` and returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion, followUp }`. `followUp` is `null` or `{ signs }`: one question about a watched word, answered by sending the same request with `answer` (`yes`, `no`, `not_sure`; not sure counts as yes). While it is set, `kind` is `unclear`, `specialties` is empty and nothing is saved. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
 
 Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not found or not yours, 409 conflict, 429 too many requests, 500 unexpected.
 
