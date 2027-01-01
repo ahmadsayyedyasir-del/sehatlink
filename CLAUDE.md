@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 6 (1 January 2027)
+File version: 7 (1 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -155,7 +155,7 @@ Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not foun
 - Low confidence means General Physician comes first.
 - Every result shows, in the current language, that this is guidance and not a diagnosis.
 - Never output a medicine name or a dose.
-- Before typing, the patient answers yes/no danger-sign questions. Any "yes", or "not sure", gives emergency advice.
+- Before typing, the patient sees one screen with a list of danger signs to tick, with "None of these" and "I am not sure". Any tick, or "not sure", gives emergency advice. Nothing from that screen is sent or saved.
 - Text rules are the second layer. The classifier can never cancel an alert.
 - Show "not clinically reviewed" until a doctor signs the rules.
 

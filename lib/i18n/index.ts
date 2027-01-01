@@ -4,6 +4,7 @@ import { booking } from "./booking";
 import { common } from "./common";
 import { dashboard } from "./dashboard";
 import { doctors } from "./doctors";
+import { symptoms } from "./symptoms";
 
 export const languages = ["en", "ur"] as const;
 export type Language = (typeof languages)[number];
@@ -11,8 +12,8 @@ export type Language = (typeof languages)[number];
 export const LANGUAGE_COOKIE = "lang";
 
 export const dictionaries = {
-  en: { common: common.en, auth: auth.en, dashboard: dashboard.en, doctors: doctors.en, booking: booking.en },
-  ur: { common: common.ur, auth: auth.ur, dashboard: dashboard.ur, doctors: doctors.ur, booking: booking.ur },
+  en: { common: common.en, auth: auth.en, dashboard: dashboard.en, doctors: doctors.en, booking: booking.en, symptoms: symptoms.en },
+  ur: { common: common.ur, auth: auth.ur, dashboard: dashboard.ur, doctors: doctors.ur, booking: booking.ur, symptoms: symptoms.ur },
 };
 
 export type Dictionary = (typeof dictionaries)["en"];
