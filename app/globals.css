@@ -19,7 +19,8 @@ body {
 
 /* Outside any layer, so it wins over the line height of the text size utilities. */
 :lang(ur) {
-  font-family: var(--font-nastaliq), serif;
+  /* Inter has no Urdu letters, so it takes only the English text, such as names and emails. */
+  font-family: var(--font-inter), var(--font-nastaliq), serif;
   line-height: 2.2;
 }
 

@@ -1,16 +1,14 @@
-import type { Role } from "@/lib/auth/paths";
 import type { Dictionary } from "@/lib/i18n";
 import { Badge } from "./Badge";
 import { EmptyState } from "./EmptyState";
 
 const keys = {
-  patient: { title: "patientTitle", badge: "rolePatient" },
   doctor: { title: "doctorTitle", badge: "roleDoctor" },
   admin: { title: "adminTitle", badge: "roleAdmin" },
 } as const;
 
-/** The first page of each role until its features exist. */
-export function RoleHome({ role, t }: { role: Role; t: Dictionary["dashboard"] }) {
+/** The first page of a role until its features exist. */
+export function RoleHome({ role, t }: { role: keyof typeof keys; t: Dictionary["dashboard"] }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

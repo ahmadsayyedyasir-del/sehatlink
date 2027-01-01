@@ -1,4 +1,5 @@
 // Invented demo data. No real doctor or clinic. Ids are fixed so a second run changes nothing.
+import { KARACHI_OFFSET_MS } from "../lib/time";
 
 export const specialties = [
   { id: "general-physician", name_en: "General Physician", name_ur: "جنرل فزیشن" },
@@ -93,8 +94,6 @@ export const demoUsers = [
   { email: "demo.patient2@example.com", role: "patient", fullName: "Demo Patient Two", doctorId: null },
 ] as const;
 
-// Pakistan has no daylight saving time, so the offset is fixed.
-const KARACHI_OFFSET_MS = 5 * 60 * 60_000;
 const SLOT_MS = 30 * 60_000;
 const SESSIONS = [
   [10, 13],

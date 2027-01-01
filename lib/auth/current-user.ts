@@ -26,9 +26,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 });
 
 /** For pages: signed-out visitors go to sign-in, other roles to their own page. */
-export async function requireRole(role: Role): Promise<CurrentUser> {
+export async function requireRole(role: Role, returnTo = homePath(role)): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(homePath(role))}`);
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(returnTo)}`);
   if (user.role !== role) redirect(homePath(user.role));
   return user;
 }

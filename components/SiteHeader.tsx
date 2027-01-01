@@ -18,7 +18,10 @@ export async function SiteHeader({ language }: { language: Language }) {
           {t.common.appName}
         </Link>
         <LanguageSwitch current={language} />
-        <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center justify-end gap-3 sm:w-auto">
+          <Link href="/doctors" className="me-auto inline-flex min-h-11 items-center text-primary underline">
+            {t.doctors.findDoctor}
+          </Link>
           {user ? (
             <>
               <Link href={homePath(user.role)} className="min-w-0 truncate underline">

@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 5 (1 January 2027)
+File version: 6 (1 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -131,7 +131,7 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | --- | --- | --- |
 | `GET /health` | Public | App and database status |
 | `POST /symptom-checks` | Public | Emergency check, then top 3 specialties. Saved only for a signed-in patient who gave consent |
-| `GET /doctors?specialty=&lat=&lng=&gender=&maxFee=` | Public | Ranked doctors with score and reasons |
+| `GET /doctors?specialty=&area=&lat=&lng=&gender=&maxFee=` | Public | Ranked doctors with score and reasons |
 | `GET /doctors/:id` | Public | Profile |
 | `GET /doctors/:id/slots?from=&to=` | Public | Free slots |
 | `POST /appointments` | Patient | Book. `409 SLOT_TAKEN` if already booked |

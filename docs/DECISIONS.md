@@ -46,3 +46,12 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 - A wrong email and a wrong password give the same message. Sign-up does say when an email is already used.
 - The 8 character password minimum is checked by our server. Supabase keeps its own minimum for direct calls.
 - `GET /api/v1/health` answers 500 with `DATABASE_UNAVAILABLE` when the database does not answer.
+
+## 1 January 2027: doctors and booking
+
+- `GET /doctors` takes an `area` parameter (CLAUDE.md version 6). It ignores `lat` and `lng` until the ranking score exists.
+- Doctors are sorted by their next free slot. Doctors with none come last, by name.
+- Area and city names are stored in English and translated in `lib/i18n/doctors.ts`. A new area needs a line there and in `lib/doctors/values.ts`.
+- A booked visit whose time has passed shows under Past as "Awaiting update".
+- `SLOT_TAKEN`, `TIME_OVERLAP`, `SLOT_IN_PAST` and `NOT_CANCELLABLE` answer 409.
+- The write routes rely on the session cookie being `SameSite=Lax`, so another site cannot send it with a POST.
