@@ -14,9 +14,13 @@
     "test": "vitest run",
     "check:env": "tsx scripts/check-env.ts",
     "test:db": "vitest run --config vitest.db.config.mts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "model:download": "tsx scripts/model-download.ts",
+    "model:train": "tsx scripts/model-train.ts",
+    "model:eval": "tsx scripts/model-eval.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.4.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
