@@ -1,0 +1,53 @@
+const en = {
+  signInTitle: "Sign in",
+  signUpTitle: "Create a patient account",
+  signInButton: "Sign in",
+  signUpButton: "Create account",
+  signOut: "Sign out",
+  fullName: "Full name",
+  email: "Email",
+  password: "Password",
+  passwordHint: "At least 8 characters.",
+  noAccount: "No account yet?",
+  haveAccount: "Already have an account?",
+  errors: {
+    fullNameRequired: "Enter your name.",
+    fullNameTooLong: "Use 100 characters or fewer.",
+    emailInvalid: "Enter a valid email address.",
+    passwordRequired: "Enter your password.",
+    passwordTooShort: "Use at least 8 characters.",
+    passwordTooLong: "Use 72 characters or fewer.",
+    wrongCredentials: "The email or password is not correct.",
+    emailInUse: "An account with this email already exists.",
+    tooManyAttempts: "Too many attempts. Wait a few minutes and try again.",
+    failed: "That did not work. Please try again.",
+  },
+};
+
+const ur: typeof en = {
+  signInTitle: "سائن اِن کریں",
+  signUpTitle: "مریض کا اکاؤنٹ بنائیں",
+  signInButton: "سائن اِن",
+  signUpButton: "اکاؤنٹ بنائیں",
+  signOut: "سائن آؤٹ",
+  fullName: "پورا نام",
+  email: "ای میل",
+  password: "پاس ورڈ",
+  passwordHint: "کم از کم 8 حروف۔",
+  noAccount: "ابھی اکاؤنٹ نہیں ہے؟",
+  haveAccount: "پہلے سے اکاؤنٹ موجود ہے؟",
+  errors: {
+    fullNameRequired: "اپنا نام لکھیں۔",
+    fullNameTooLong: "100 حروف یا اس سے کم لکھیں۔",
+    emailInvalid: "درست ای میل پتہ لکھیں۔",
+    passwordRequired: "اپنا پاس ورڈ لکھیں۔",
+    passwordTooShort: "کم از کم 8 حروف استعمال کریں۔",
+    passwordTooLong: "72 حروف یا اس سے کم استعمال کریں۔",
+    wrongCredentials: "ای میل یا پاس ورڈ درست نہیں ہے۔",
+    emailInUse: "اس ای میل سے پہلے ہی اکاؤنٹ موجود ہے۔",
+    tooManyAttempts: "بہت زیادہ کوششیں ہو گئیں۔ چند منٹ بعد دوبارہ کوشش کریں۔",
+    failed: "یہ کام نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+  },
+};
+
+export const auth = { en, ur };

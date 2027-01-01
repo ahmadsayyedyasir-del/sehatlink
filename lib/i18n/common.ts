@@ -1,6 +1,17 @@
-import type { Dictionary } from "./en";
+const en = {
+  appName: "SehatLink",
+  languageName: "English",
+  languageSwitchLabel: "Choose language",
+  homeTagline: "Helping you reach the right kind of doctor, in Urdu and English.",
+  guidanceNotice: "SehatLink gives guidance, not a medical diagnosis.",
+  loading: "Loading…",
+  errorTitle: "Something went wrong",
+  errorRetry: "Try again",
+  notFoundTitle: "Page not found",
+  notFoundHome: "Go to the home page",
+};
 
-export const ur: Dictionary = {
+const ur: typeof en = {
   appName: "صحت لنک",
   languageName: "اردو",
   languageSwitchLabel: "زبان منتخب کریں",
@@ -12,3 +23,5 @@ export const ur: Dictionary = {
   notFoundTitle: "صفحہ نہیں ملا",
   notFoundHome: "ہوم پیج پر جائیں",
 };
+
+export const common = { en, ur };

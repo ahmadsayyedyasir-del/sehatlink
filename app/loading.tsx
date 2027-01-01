@@ -4,7 +4,7 @@ export default async function Loading() {
   const { t } = await getI18n();
   return (
     <p role="status" className="text-muted">
-      {t.loading}
+      {t.common.loading}
     </p>
   );
 }
