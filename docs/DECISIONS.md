@@ -1,0 +1,35 @@
+# Decisions
+
+## 1 January 2027: project foundation
+
+- `cacheComponents` is off. All data is per user (CLAUDE.md section 5). The Next.js scaffold turns it on by default, so it is set to `false` explicitly.
+- `turbopack.root` is the project folder, because `D:\node_modules` exists above it.
+- Tailwind runs through `@tailwindcss/postcss`. The installed Next.js docs default to `@tailwindcss/turbopack` and support both.
+- TypeScript stays on 6.0 and ESLint on 9. The Next.js lint packages do not accept TypeScript 7 or ESLint 10. ESLint 9 is marked deprecated by npm.
+- No Supabase CLI. The developer runs the SQL files in the Supabase SQL Editor.
+- Business data is written through `/api/v1`. Sign-up, sign-in and sign-out may be server actions.
+- In this version only the patient can cancel an appointment.
+- No doctor self-registration. Doctor accounts come from the seed script.
+- Default language is English.
+- Email confirmation is turned off for the demo.
+- Admin cannot read appointments, symptom text, intake or notes.
+
+## 1 January 2027: corrections before the SQL reaches Supabase
+
+Migrations 0001 and 0002 were edited directly, because neither had been applied to Supabase.
+
+| Decision | Reason |
+| --- | --- |
+| `symptom_checks.kind` replaces `is_emergency` | A yes/no value cannot tell a suggestion from an unclear or unsupported message. |
+| Crisis (self-harm) checks are never stored | It is the most sensitive text, and the fixed support message needs no record. |
+| `matched_rules` and `consented_at` are stored | They show why an alert fired and when the patient agreed to saving. |
+| Only the server inserts symptom checks | A patient could otherwise forge a system result. |
+| A patient may delete a check that no live or past visit uses | The patient controls their own text, without removing what a doctor relies on. |
+| `gender` is public; a filter on it and on fee is added to the doctor list | Patients choose a doctor by these. |
+| `licence_no`, `approved_by`, `approved_at` are private and the last two are set by a trigger | Approval can be traced, and cannot be typed in by the admin. |
+| No stored intake summary | It is built from the answers, so it cannot disagree with them or be forged. |
+| Danger-sign questions come before free text | An alert must not depend on how well the text rules read a sentence. |
+| Intake is a form, not a chat | Less to build before the demo. |
+| Node.js 22.12 or newer | Vitest requires it. |
+| Ranking works only inside the chosen specialty | A higher score must never move a patient to the wrong kind of doctor. |
+| No new features after Sunday 3 January, 2 pm | Time to test before Monday. |

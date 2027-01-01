@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 3 (1 January 2027)
+File version: 5 (1 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -26,7 +26,7 @@ It suggests a **medical specialty and an urgency level**. It never gives a diagn
 
 | Layer | Choice | Reason |
 | --- | --- | --- |
-| Web app and API | Next.js 16 (App Router), TypeScript strict, Node.js 20.9 or newer | One codebase for pages and REST API |
+| Web app and API | Next.js 16 (App Router), TypeScript strict, Node.js 22.12 or newer | One codebase for pages and REST API |
 | Styling | Tailwind CSS | In the approved proposal |
 | Database and sign-in | Supabase free plan: PostgreSQL, Auth, Row Level Security | Free; no local database to install |
 | Validation | Zod | One schema for server checks and types |
@@ -81,6 +81,7 @@ docs/                  project documentation
 
 - One Next.js application. Pages and components never query the database directly for writes; writes go through `/api/v1`.
 - Route handlers check, in this order: signed-in user, role, input (Zod), ownership.
+- The database rules are the real guard, because a signed-in user can call the database directly with the public key. Never rely on a route handler alone.
 - The emergency check runs before the classifier on every symptom check. If it triggers, return the emergency result and skip the classifier and the doctor list.
 - All data here is per user. If `cacheComponents` is enabled in `next.config`, turn it off, and record that in `docs/DECISIONS.md`.
 - In Next.js 16 the session-refresh file is `proxy.ts`, not `middleware.ts`. It refreshes the session only. Real permission checks happen in route handlers and in the database.
@@ -94,11 +95,11 @@ Conventions: `snake_case`, plural table names, `uuid` primary keys, `created_at 
 | `profiles` | `id` (= `auth.users.id`), `role` (`patient`, `doctor`, `admin`), `full_name`, `preferred_language` (`ur`, `en`) |
 | `specialties` | `id` (text slug), `name_en`, `name_ur` |
 | `clinics` | `id`, `name_en`, `name_ur`, `city`, `area`, `latitude`, `longitude` |
-| `doctors` | `id`, `profile_id` (nullable, unique), `clinic_id`, `specialty_id`, `name_en`, `name_ur`, `qualifications`, `experience_years`, `fee_pkr`, `rating_avg` (nullable), `rating_count` default 0, `status` (`pending`, `approved`, `rejected`), `is_demo` |
+| `doctors` | `id`, `profile_id` (nullable, unique), `clinic_id`, `specialty_id`, `name_en`, `name_ur`, `qualifications`, `experience_years`, `fee_pkr`, `rating_avg` (nullable), `rating_count` default 0, `status` (`pending`, `approved`, `rejected`), `gender` (`female`, `male`), `licence_no` (nullable, max 50), `approved_by` (nullable), `approved_at` (nullable), `is_demo` |
 | `slots` | `id`, `doctor_id`, `starts_at`, `ends_at`; unique (`doctor_id`, `starts_at`) |
-| `symptom_checks` | `id`, `patient_id`, `input_text`, `language`, `age_years`, `is_emergency`, `urgency`, `results` (jsonb), `model_version` |
+| `symptom_checks` | `id`, `patient_id`, `input_text`, `language`, `age_years`, `kind` (`emergency`, `suggestion`, `unclear`, `unsupported`), `matched_rules` (text[]), `consented_at`, `urgency`, `results` (jsonb), `model_version` |
 | `appointments` | `id`, `slot_id`, `patient_id`, `doctor_id`, `symptom_check_id` (nullable), `status` (`booked`, `cancelled`, `completed`, `missed`), `cancelled_at` |
-| `intake_responses` | `id`, `appointment_id` (unique), `answers` (jsonb), `summary`, `submitted_at` |
+| `intake_responses` | `id`, `appointment_id` (unique), `answers` (jsonb), `submitted_at` |
 | `visit_notes` | `id`, `appointment_id` (unique), `doctor_id`, `note`, `follow_up_date` (nullable) |
 | `audit_log` | `id`, `actor_id`, `action`, `entity`, `entity_id` |
 
@@ -110,11 +111,17 @@ Rules that must hold in the database itself, not only in code:
 4. **Nobody chooses their own role.** The sign-up trigger always creates a `patient`, and ignores any role sent by the browser. Users cannot update `profiles.role`.
 5. **No overlaps.** One doctor's slots never overlap (exclusion constraint). One patient cannot hold two booked visits whose times overlap; `book_slot` checks this after locking the patient's profile row. Several visits at different times are fine.
 6. **Row Level Security is on for every table.**
-   - Patient: own rows only.
-   - Doctor: appointments, intake and notes only where `appointments.doctor_id` is their own doctor row.
+   - Patient: own rows only. A patient may read the visit note and follow-up date of their own completed visit.
+   - Doctor: appointments, intake and notes only where `appointments.doctor_id` is their own doctor row. A doctor may read a symptom check only when it is attached to a non-cancelled appointment with that doctor. Access to patient profiles, symptom checks and intake covers non-cancelled appointments only.
+   - Visit notes: only the doctor writes. The patient reads a note only when the appointment is completed.
    - Admin: doctors and clinics. Admin has no access to appointments, symptom text, intake or notes.
-   - Public: approved doctors, clinics and specialties, read only.
+   - Public: approved doctors, clinics and specialties, read only. A doctor's `gender` is public; `licence_no`, `approved_by` and `approved_at` are not.
+   - Symptom checks: only the server (`service_role`) inserts them, so a patient cannot forge a system result. A patient may delete their own check unless a non-cancelled appointment uses it. Self-harm (crisis) checks are never stored.
 7. `security definer` functions set `search_path = ''`, use full table names, and are not executable by `anon` unless they are public reads.
+8. **Completing a visit.** `complete_appointment(p_appointment_id)` allows only that appointment's doctor, only status `booked`, and only from the visit's calendar day in `Asia/Karachi`. It is logged in `audit_log`.
+9. **Next free slots.** `get_next_open_slots()` is a public read: one row per approved doctor with `doctor_id` and the earliest free future slot. The ranking step needs it.
+10. **Recording approval.** A trigger on `doctors.status` sets `approved_by` and `approved_at` when the status becomes `approved`, and clears both otherwise.
+11. **No stored summary.** `intake_responses` keeps the answers only. The app builds the summary from them when the doctor opens the visit.
 
 ## 7. API conventions
 
@@ -124,7 +131,7 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | --- | --- | --- |
 | `GET /health` | Public | App and database status |
 | `POST /symptom-checks` | Public | Emergency check, then top 3 specialties. Saved only for a signed-in patient who gave consent |
-| `GET /doctors?specialty=&lat=&lng=` | Public | Ranked doctors with score and reasons |
+| `GET /doctors?specialty=&lat=&lng=&gender=&maxFee=` | Public | Ranked doctors with score and reasons |
 | `GET /doctors/:id` | Public | Profile |
 | `GET /doctors/:id/slots?from=&to=` | Public | Free slots |
 | `POST /appointments` | Patient | Book. `409 SLOT_TAKEN` if already booked |
@@ -134,6 +141,8 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | `PUT /appointments/:id/notes` | Doctor | Visit note, follow-up date |
 | `POST /appointments/:id/complete` | Doctor | Mark completed |
 | `PATCH /admin/doctors/:id` | Admin | Approve or reject |
+
+`POST /symptom-checks` returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion }`. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
 
 Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not found or not yours, 409 conflict, 429 too many requests, 500 unexpected.
 
@@ -146,11 +155,14 @@ Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not foun
 - Low confidence means General Physician comes first.
 - Every result shows, in the current language, that this is guidance and not a diagnosis.
 - Never output a medicine name or a dose.
+- Before typing, the patient answers yes/no danger-sign questions. Any "yes", or "not sure", gives emergency advice.
+- Text rules are the second layer. The classifier can never cancel an alert.
+- Show "not clinically reviewed" until a doctor signs the rules.
 
 ## 9. Security requirements
 
 - Secrets live only in `.env.local`, which is git-ignored. `.env.example` holds names without values.
-- `SUPABASE_SECRET_KEY` is used only in `scripts/` and `lib/supabase/admin.ts`, never in a file the browser can load.
+- `SUPABASE_SECRET_KEY` is used only in `scripts/` (including database test setup) and `lib/supabase/admin.ts`, never in a file the browser can load.
 - Never log symptom text, intake answers, notes, tokens or passwords.
 - Validate every input with Zod on the server. Symptom text: 3 to 1000 characters.
 - Render user text as text. Never use `dangerouslySetInnerHTML`.
@@ -213,7 +225,9 @@ TASK REPORT
 
 ## 13. Scope for Monday 4 January 2027
 
-**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake chat with summary, doctor dashboard with notes, simple appointment history, doctor approval, every one of these screens in Urdu and English.
+**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, every one of these screens in Urdu and English.
+
+No new features after Sunday 3 January, 2 pm.
 
 **After Monday (do not build now):** email reminders, rescheduling, ratings, no-show prediction, follow-up reminders, WhatsApp or SMS, live updates, clinic staff accounts, deployment, 80% coverage, payment, voice.
 
@@ -224,3 +238,4 @@ TASK REPORT
 - Table or column names after a migration has been applied.
 - Removing or hiding a working feature to fix another problem.
 - The weights in `lib/ranking/` and the specialties list.
+- Ranking works only inside the chosen specialty.

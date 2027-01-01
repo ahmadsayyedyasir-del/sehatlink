@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+# Keep the byte order mark and line endings that Excel needs.
+*.csv -text
+
+*.ico binary
+*.png binary
+*.jpg binary
+*.woff2 binary

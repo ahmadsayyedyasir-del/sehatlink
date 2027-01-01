@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# Secrets: only the example file is committed.
+.env*
+!.env.example
+
+# Downloaded language model
+.models/
+
+.DS_Store
