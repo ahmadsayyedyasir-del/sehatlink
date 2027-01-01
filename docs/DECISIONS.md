@@ -62,3 +62,19 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 - Reason: on a developer machine `npm run dev` could not reach `fonts.gstatic.com`. Every font request failed and the first page took 25.8 seconds. The demo must not depend on Google.
 - The files are the `latin` (Inter) and `arabic` (Nastaliq) subsets from the Fontsource packages, downloaded once. The packages are not dependencies.
 - A Latin letter outside the `latin` subset shows in a system font.
+
+## 1 January 2027: speed
+
+Measured on a production build. One round trip to Supabase is about 0.25 s, and a new connection costs 0.5 to 1.7 s. Network spikes of several seconds happen and are not in our code.
+
+- `proxy.ts` uses `getClaims()`, which checks the ES256 token locally, so a signed-in request waits for the auth server once instead of twice.
+- `getCurrentUser()` still asks the auth server, but reads the profile at the same time.
+- The specialty list is kept in memory for 10 minutes. A new seed can take that long to show.
+- Not done: keeping connections open between clicks. It needs a new dependency (`undici`) or a background ping.
+
+| Signed-in page, typical | Before | After |
+| --- | --- | --- |
+| `/` | 1.2 s | 0.3 to 0.7 s |
+| `/doctors` | 0.75 to 1.2 s | 0.35 to 1.0 s |
+| `/patient/appointments` | 1.0 to 1.2 s | 0.5 to 1.2 s |
+| `/doctors` after 15 s idle | 2.2 to 4.7 s | 0.8 to 1.9 s (one run with bad network: 8 to 10 s) |
