@@ -19,6 +19,7 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 | `TIME_OVERLAP` | 409 | The patient has a booked visit at that time |
 | `SLOT_IN_PAST` | 409 | The slot has started |
 | `NOT_CANCELLABLE` | 409 | Already cancelled, completed or started |
+| `TOO_MANY_REQUESTS` | 429 | More than 20 symptom checks in 10 minutes from one address |
 | `UNEXPECTED` | 500 | Anything else. No details are given |
 
 `GET /health` also answers 500 with `DATABASE_UNAVAILABLE`.
@@ -26,6 +27,48 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 ## GET /health
 
 Public. `{ "data": { "app": "ok", "database": "ok" } }`
+
+## POST /symptom-checks
+
+Public. Emergency and self-harm rules first, then up to three specialties.
+
+```json
+{ "text": "3 to 1000 characters", "ageYears": 30, "sex": "female", "consent": false, "answer": "no" }
+```
+
+Only `text` is required. `ageYears` is 0 to 120, `sex` is `female` or `male`, `consent` is false by default, and `answer` (`yes`, `no`, `not_sure`) answers the follow-up question.
+
+```json
+{
+  "data": {
+    "kind": "suggestion",
+    "urgency": "soon",
+    "matchedRules": [],
+    "specialties": [{ "id": "dermatology", "confidence": 0.9, "icd10Chapter": "L00-L99" }],
+    "checkId": null,
+    "modelVersion": "logreg-0000000000",
+    "followUp": null
+  }
+}
+```
+
+| `kind` | Meaning | `specialties` |
+| --- | --- | --- |
+| `emergency` | A danger sign. `matchedRules` names it; `followup:` marks a yes or not sure answer | empty |
+| `crisis` | Self-harm. Never stored, and `matchedRules` is empty | empty |
+| `suggestion` | Confident enough | three |
+| `unclear` | Low confidence, General Physician first | three |
+| `unsupported` | Teeth and gums, sick animals, or not about health | empty |
+
+When a watched word appears without a full match, `followUp` is `{ "signs": ["chest"] }`, `kind` is `unclear`, `specialties` is empty and nothing is saved. Send the same body again with `answer`.
+
+`checkId` is set only when the caller is a signed-in patient, `consent` is true, the kind is not `crisis` and no follow-up is open. `sex` is used for ordering and is not stored.
+
+`urgency` is `emergency`, `soon`, `routine` or `null`. It is `soon` when the follow-up question was asked, when the age is under 5 or 65 and over, or when the text has: fever, vomiting or loose motions; a strong, sudden or worsening complaint; pain called "very" bad; a fall or twist; blood, a lump, yellowness, weight loss or a mole; or pregnancy. Everything else is `routine`. These rules are not clinically reviewed.
+
+The ICD-10 value is the usual chapter of the suggested specialty, not a statement about the patient.
+
+Errors: `INVALID_INPUT`, `TOO_MANY_REQUESTS`.
 
 ## GET /doctors
 

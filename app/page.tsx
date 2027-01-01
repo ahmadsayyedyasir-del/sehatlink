@@ -9,9 +9,14 @@ export default async function HomePage() {
     <Card>
       <h1 className="text-2xl font-semibold">{t.common.appName}</h1>
       <p className="mt-2">{t.common.homeTagline}</p>
-      <Link href="/doctors" className={`mt-4 ${buttonClass()}`}>
-        {t.doctors.findDoctor}
-      </Link>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Link href="/symptom-check" className={buttonClass()}>
+          {t.symptoms.checkSymptoms}
+        </Link>
+        <Link href="/doctors" className={buttonClass("secondary")}>
+          {t.doctors.findDoctor}
+        </Link>
+      </div>
       <p className="mt-4 text-muted">{t.common.guidanceNotice}</p>
     </Card>
   );
