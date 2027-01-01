@@ -38,7 +38,7 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 
 - The language switch is a server action that sets the `lang` cookie. It writes no business data.
 - Every page is rendered on demand, because the layout reads the cookie.
-- Inter and Noto Nastaliq Urdu come through `next/font`, which serves them from our own server. The first build needs the internet.
+- Fonts were first loaded through `next/font/google`. That was replaced, see the next section.
 
 ## 1 January 2027: sign-in
 
@@ -55,3 +55,10 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 - A booked visit whose time has passed shows under Past as "Awaiting update".
 - `SLOT_TAKEN`, `TIME_OVERLAP`, `SLOT_IN_PAST` and `NOT_CANCELLABLE` answer 409.
 - The write routes rely on the session cookie being `SameSite=Lax`, so another site cannot send it with a POST.
+
+## 1 January 2027: fonts are stored in the project
+
+- Inter and Noto Nastaliq Urdu are woff2 files in `app/fonts/`, loaded with `next/font/local`. Their SIL Open Font License files are beside them.
+- Reason: on a developer machine `npm run dev` could not reach `fonts.gstatic.com`. Every font request failed and the first page took 25.8 seconds. The demo must not depend on Google.
+- The files are the `latin` (Inter) and `arabic` (Nastaliq) subsets from the Fontsource packages, downloaded once. The packages are not dependencies.
+- A Latin letter outside the `latin` subset shows in a system font.
