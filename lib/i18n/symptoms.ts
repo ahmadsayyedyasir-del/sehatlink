@@ -89,6 +89,7 @@ const en = {
   heldTitle: "A check you have not saved",
   saveHeld: "Save this check to my account",
   discardHeld: "Discard",
+  attachHeld: "Save it and attach it to this booking",
   errors: {
     invalid: "Write 3 to 1000 characters, and use an age from 0 to 120.",
     tooMany: "Too many checks. Try again in 10 minutes. If this is an emergency, call 1122 or 115.",
@@ -147,6 +148,7 @@ const ur: typeof en = {
   heldTitle: "ایک جانچ جو آپ نے محفوظ نہیں کی",
   saveHeld: "یہ جانچ میرے اکاؤنٹ میں محفوظ کریں",
   discardHeld: "ہٹا دیں",
+  attachHeld: "اسے محفوظ کر کے اس بکنگ کے ساتھ لگائیں",
   submit: "چیک کریں",
   checking: "چیک ہو رہا ہے…",
   followUpTitle: "ایک اور سوال",

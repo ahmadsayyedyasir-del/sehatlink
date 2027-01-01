@@ -172,3 +172,24 @@ The sentences are AI-written. Some round 7 sentences were written after seeing e
 | "nai paida hui bachi roti nahi" | general question |
 | "bachay ka jism akar raha hai" (a fit), "the child has become limp" | general question |
 | "ab aur nahi rehna chahta" | support message only |
+
+## 1 January 2027: gaps in the narrowed rules closed
+
+`roti nahi` alerts again unless it is about bread, `is limp` and `become limp` alert, `jism akar raha` and a kitchen cut ask, a cut-off finger alerts, and a one-sided mouth ulcer is quiet. `ab aur nahi rehna` gives the support message only, on purpose. `everyday.test.ts` no longer uses test round 6.
+
+## 1 January 2027: Step 5 choices
+
+- Migration 0003 is applied. Checked as the demo doctor before building.
+- The record page calls `open_visit_record` once for each view. Links to it have `prefetch={false}`, and saving a note or completing a visit changes the page without loading it again.
+- Intake text: each answer is checked on its own with the rules and the second layer. A flagged answer is not saved or logged.
+- For a pediatrics visit with no age on record, the rules for a child apply.
+- The second layer's general question is not asked on the intake form, only the rules' follow-up question.
+- `demo:reset` removes the demo patients' visits and checks. A visit another account booked with a demo doctor is left alone.
+
+### Known problem: ordinary short answers are flagged
+
+The second layer flags "no", "No", "nothing", "nahi", "nahin", "koi nahi", "I don't know" and "not taking any" as self-harm wording. Under the strict rule the form is then not saved. The form says to leave a question empty if there is nothing to say. Not changed without approval.
+
+### Not covered
+
+The doctor's list shows today and later. A visit of an earlier day that was never completed is not listed.

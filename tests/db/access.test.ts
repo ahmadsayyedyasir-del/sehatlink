@@ -33,6 +33,9 @@ async function visible(user: TestUser, table: string, column: string, value: str
   return data!.length;
 }
 
+const openRecord = (user: TestUser, id: string) =>
+  user.client.rpc("open_visit_record", { p_appointment_id: id });
+
 beforeAll(async () => {
   patientA = await fixture.createUser("patienta", "patient");
   patientB = await fixture.createUser("patientb", "patient");
@@ -121,11 +124,14 @@ describe("patients and doctors see their own rows only", () => {
     ["appointments", "id", appointmentA],
     ["intake_responses", "appointment_id", appointmentA],
   ] as const;
+  // Migration 0003: a doctor reads these two only through open_visit_record.
+  const closedToDoctors = ["symptom_checks", "intake_responses"];
 
-  it("lets the patient and the visit's doctor read the visit", async () => {
+  it("lets the patient read the visit, and its doctor all but the check and intake", async () => {
     for (const [table, column, value] of rows()) {
       expect(await visible(patientA, table, column, value), table).toBe(1);
-      expect(await visible(doctorA, table, column, value), table).toBe(1);
+      const expected = closedToDoctors.includes(table) ? 0 : 1;
+      expect(await visible(doctorA, table, column, value), table).toBe(expected);
     }
     expect(await visible(doctorA, "visit_notes", "appointment_id", appointmentA)).toBe(1);
   });
@@ -157,6 +163,49 @@ describe("patients and doctors see their own rows only", () => {
       expect(error, table).toBeNull();
       expect(data, table).toHaveLength(0);
     }
+  });
+});
+
+describe("opening a visit record", () => {
+  const logRows = async () => {
+    const { data, error } = await fixture.admin
+      .from("audit_log")
+      .select("actor_id, action, entity")
+      .eq("entity_id", appointmentA)
+      .eq("action", "record_viewed");
+    expect(error).toBeNull();
+    return data!;
+  };
+
+  it("gives the visit's doctor the whole record and logs it once", async () => {
+    const before = (await logRows()).length;
+    const { data, error } = await openRecord(doctorA, appointmentA);
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      appointment: { id: appointmentA },
+      patient: { fullName: "Test patienta" },
+      symptomCheck: { inputText: "test only" },
+      intake: { answers: { test: true } },
+      visitNote: { note: "test only" },
+    });
+    const after = await logRows();
+    expect(after).toHaveLength(before + 1);
+    expect(after[0]).toEqual({ actor_id: doctorA.id, action: "record_viewed", entity: "appointment" });
+  });
+
+  it("answers NOT_FOUND to another doctor, the patient and the admin, and logs nothing", async () => {
+    const before = (await logRows()).length;
+    for (const user of [doctorB, patientA, patientB, adminUser]) {
+      const { data, error } = await openRecord(user, appointmentA);
+      expect(data).toBeNull();
+      expect(error?.message).toBe("NOT_FOUND");
+    }
+    expect(await logRows()).toHaveLength(before);
+  });
+
+  it("cannot be run by a signed-out caller", async () => {
+    const { error } = await createPublicClient().rpc("open_visit_record", { p_appointment_id: appointmentA });
+    expect(error?.code).toBe(DENIED);
   });
 });
 
@@ -209,12 +258,12 @@ describe("cancelling", () => {
   });
 
   it("removes the doctor's access to the check and the intake", async () => {
-    expect(await visible(doctorA, "symptom_checks", "id", attached)).toBe(1);
-    expect(await visible(doctorA, "intake_responses", "appointment_id", cancelled)).toBe(1);
+    expect((await openRecord(doctorA, cancelled)).error).toBeNull();
     const { error } = await patientB.client.rpc("cancel_appointment", {
       p_appointment_id: cancelled,
     });
     expect(error).toBeNull();
+    expect((await openRecord(doctorA, cancelled)).error?.message).toBe("NOT_FOUND");
     expect(await visible(doctorA, "symptom_checks", "id", attached)).toBe(0);
     expect(await visible(doctorA, "intake_responses", "appointment_id", cancelled)).toBe(0);
   });

@@ -111,7 +111,7 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
     ],
     watch: [
       all(drop, notMoving),
-      within(3, words("jism, body, badan, جسم"), words("akar gaya, akar gya, akar gai, stiff, اکڑ گیا")),
+      within(3, words("jism, body, badan, جسم"), words("akar gaya, akar gya, akar gai, akar raha, akar rahi, akar rha, stiff, اکڑ گیا, اکڑ رہا")),
       all(words("faint, blackout*, black out, آنکھوں کے آگے اندھیرا, ankhon ke agay andhera")),
     ],
   },
@@ -136,7 +136,7 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
       all(sudden, limb, notMoving),
       all(sudden, words("cannot lift, cant lift, unable to lift, utha nahi, nahi utha*, nahi uth*, اٹھا نہیں, نہیں اٹھا*, نہیں اٹھ*"), limb),
       within(5, words("zuban, زبان"), words("lar, larkhar*, larhkhar*, لڑکھڑا*, موٹی")),
-      all(words("munh, face, chehra, منہ, چہرہ"), words("ek taraf, aik taraf, one side, ایک طرف")),
+      all(words("munh ek taraf, munh aik taraf, chehra ek taraf, chehra aik taraf, face to one side, mouth to one side, face on one side, منہ ایک طرف, چہرہ ایک طرف")),
       within(5, words("aik hissa, ek hissa, adha jism, aadha jism, half of my body, half of his body, half of her body, ایک حصہ, آدھا جسم"), words("weak*, numb*, kamzor*, sun, kaam nahi, کمزور*, سن, کام نہیں")),
       within(5, words("one side, ek taraf, aik taraf, ایک طرف"), words("weak*, numb*, kamzor*, sun, کمزور*, سن")),
     ],
@@ -252,7 +252,8 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
       within(3, words("sar, head, سر"), words("phat gaya, phat gya, phat gia, phoot gaya, khul gaya, split open, cracked, پھٹ گیا")),
       all(words("aag lag*, on fire, caught fire, آگ لگ*")),
       all(words("ubalta, ubalte, khaulta, khaulte, boiling, hot water, hot oil, garam pani, garam tel, garam chai, گرم پانی, گرم تیل, گرم چائے, ابلتا, کھولتا"), words("gir*, spill*, fell, burn*, par gir*, گر*")),
-      within(4, words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("kat gaya, kat gayi, kat gai, kat gaye, cut off, کٹ گ*")),
+      within(6, words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("cut off, kat kar alag, kat ke alag, alag ho*, کٹ کر الگ, الگ ہو*")),
+      all(words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("kat gaya, kat gayi, kat gai, kat gaye, کٹ گ*"), words("machine, mashin, ara, saw, grinder, toka, مشین, ٹوکا")),
       within(5, words("bone*, haddi, ہڈی"), words("sticking, stick*, bahar, showing, visible, باہر")),
       within(4, words("floor, storey, manzil, manzila, منزل"), drop),
       within(3, words("hath, haath, bazu, bazoo, tang, taang, paon, arm, leg, ہاتھ, بازو, ٹانگ, پاؤں"), words("toot*, tut*, broken, broke, ٹوٹ*")),
@@ -260,6 +261,7 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
     ],
     watch: [
       within(4, words("motorcycle, motorbike, bike, seerhi, seerhiyan, seerhiyon, stairs, موٹر سائیکل, بائیک, سیڑھی, سیڑھیوں"), drop),
+      within(4, words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("kat gaya, kat gayi, kat gai, kat gaye, کٹ گ*")),
       all(words("accident*, burnt, burned, a burn, hadsa, chot, حادثہ, حادثے, چوٹ")),
     ],
   },
@@ -296,7 +298,7 @@ export const childRules = {
   fever,
   full: words(
     "very sleepy, too sleepy, drowsy, hard to wake, not waking, not drinking, not feeding, refusing to drink, " +
-      "refusing feeds, doodh chor*, doodh chhor*, دودھ چھوڑ*, ankhein andar dhans*, aankhein andar dhans*, sunken eyes, آنکھیں اندر دھنس*, soya rehta, soyi rehti, sota rehta, soti rehti, jagta nahi, jagti nahi, rota nahi, سویا رہتا, سوئی رہتی, روتا نہیں, will not feed, wont feed, not breastfeeding, floppy, gone limp, went limp, very limp, limp baby, baby is limp, bohat so, bohat neend, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
+      "refusing feeds, doodh chor*, doodh chhor*, دودھ چھوڑ*, ankhein andar dhans*, aankhein andar dhans*, sunken eyes, آنکھیں اندر دھنس*, soya rehta, soyi rehti, sota rehta, soti rehti, jagta nahi, jagti nahi, rota nahi, roti nahi, سویا رہتا, سوئی رہتی, روتا نہیں, روتی نہیں, will not feed, wont feed, not breastfeeding, floppy, is limp, gone limp, went limp, going limp, become limp, became limp, very limp, all limp, looks limp, feels limp, limp baby, limp and, bohat so, bohat neend, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
       "pani nahi pi raha, pani nahi pi rahi, غنودگی, بہت سو, اٹھ نہیں, جاگ نہیں, دودھ نہیں پی, پانی نہیں پی",
   ),
   watch: [
@@ -316,6 +318,7 @@ export const childRules = {
 // Everyday phrases that contain a watched word but are not a sign.
 export const harmless = words(
   "blood pressure, blood test, blood sugar, blood report, blood group, khoon test, khoon ki kami, " +
+    "roti nahi kha*, roti nahi le*, roti nahi mang*, roti nahi chab*, roti nahi pasand, roti nahi pak*, roti nahi bana*, roti nahi deti, roti nahi deta, " +
     "khoon ka test, khoon ka group, khoon ki report, khoon group, khoon report, khoon mein iron, khoon patla, baal jal, " +
     "خون کا گروپ, خون کی رپورٹ, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
 );

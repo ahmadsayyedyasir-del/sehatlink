@@ -1,6 +1,6 @@
 # Steps 4 and 5: plan
 
-Written 1 January 2027. Status: **Planned**. Nothing here is built, except that the migration file of part F exists and is not applied.
+Written 1 January 2027. Status: **built and Verified** the same day, and migration 0003 is applied. See `docs/PROGRESS.md`.
 
 Read `CLAUDE.md` first. Build only after a prompt that starts with `APPROVED`. Demo: Monday 4 January 2027. No new features after Sunday 3 January, 2 pm.
 

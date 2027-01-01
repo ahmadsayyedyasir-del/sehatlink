@@ -131,3 +131,39 @@ Errors: `NOT_SIGNED_IN`, `WRONG_ROLE` (admin).
 Patient. No body. Answers `{ "data": { "id": "uuid", "status": "cancelled" } }`.
 
 Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_CANCELLABLE`.
+
+## GET /appointments/:id/intake
+
+The patient of the visit, or its doctor. Patient: `{ answers, submittedAt, questions: [{ id, type }], editable, summary }`. Doctor: `{ answers, submittedAt, summary }`, read through `open_visit_record`, so each call is logged. `summary` is `[{ id, type, value }]` in form order, answered questions only.
+
+Errors: `NOT_SIGNED_IN`, `WRONG_ROLE` (admin), `NOT_FOUND`.
+
+## PUT /appointments/:id/intake
+
+Patient. Body:
+
+```json
+{ "answers": { "complaint": "...", "since": "days" }, "followUp": "yes, no or not_sure, only after a question" }
+```
+
+Only the questions of the doctor's specialty (`lib/intake/questions.ts`). `complaint` is required; text is at most 500 characters; empty answers are left out. Allowed while the visit is booked and has not started.
+
+Every text answer is safety-checked on its own before saving. The response is `{ save, crisis, support, emergency, followUp }`:
+
+| Field | Meaning |
+| --- | --- |
+| `save` | Whether the answers were stored |
+| `crisis` | Self-harm wording. Nothing stored; show the support message |
+| `support` | The second layer flagged an answer. Nothing stored; show the support message |
+| `emergency` | Show only the emergency advice |
+| `followUp` | Signs to ask about. Nothing stored until the request is sent again with `followUp` |
+
+Errors: `INVALID_INPUT`, `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_EDITABLE`.
+
+## PUT /appointments/:id/notes
+
+The visit's doctor. `{ "note": "1 to 4000 characters", "followUpDate": "YYYY-MM-DD, optional" }`. Saving again replaces the note. Errors: `INVALID_INPUT`, `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`.
+
+## POST /appointments/:id/complete
+
+The visit's doctor, from the visit's day in Pakistan. Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_COMPLETABLE`, `TOO_EARLY` (409).

@@ -21,7 +21,7 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Doctor list with filters, doctor page with 14-day picker | Verified in both languages at 360 px and 1280 px. |
 | Booking with confirmation, return after sign-in, two patients on one slot | Verified. |
 | Patient page and appointments with cancel | Verified. |
-| Doctor's own screens | Planned |
+| Doctor's own screens | Built in Step 5, see below. |
 
 ## Step 3 of 6: emergency check and symptom checker
 
@@ -46,3 +46,15 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Symptom check carried to booking, with a leave-out box | Verified signed in and signed out then in, both languages, 360 px and 1280 px. |
 | Held symptom text: 30 minutes, discard, sign-out | Verified. |
 | Emergency checks never linked to booking | Verified, in the page and the API. |
+
+## Step 5 of 6: intake, doctor pages, patient note
+
+| Part | Status |
+| --- | --- |
+| Intake form, summary, safety on every text answer | Verified in both languages at 360 px and 1280 px. Short answers such as "no" are wrongly flagged, see `docs/DECISIONS.md`. |
+| Doctor's list and visit record through `open_visit_record` | Verified. One log row for each view, no prefetch. |
+| Note, follow-up date, mark completed, patient reads them | Verified. |
+| Another doctor and another patient are refused | Verified, page and API. |
+| Held check attached from the booking page | Verified. |
+| Migration 0003 | Verified. `npm run test:db`: 27 of 27. |
+| `npm run demo:reset` | Tested without `--confirm`. Removing has not been run. |

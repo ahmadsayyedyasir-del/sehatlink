@@ -8,6 +8,9 @@ export const errorStatus = {
   TIME_OVERLAP: 409,
   SLOT_IN_PAST: 409,
   NOT_CANCELLABLE: 409,
+  NOT_COMPLETABLE: 409,
+  TOO_EARLY: 409,
+  NOT_EDITABLE: 409,
   TOO_MANY_REQUESTS: 429,
   UNEXPECTED: 500,
 } as const;
@@ -21,6 +24,8 @@ const fromDatabase: Record<string, ErrorCode> = {
   TIME_OVERLAP: "TIME_OVERLAP",
   SLOT_IN_PAST: "SLOT_IN_PAST",
   NOT_CANCELLABLE: "NOT_CANCELLABLE",
+  NOT_COMPLETABLE: "NOT_COMPLETABLE",
+  TOO_EARLY: "TOO_EARLY",
 };
 
 /** The database functions raise these names. Anything else stays hidden. */

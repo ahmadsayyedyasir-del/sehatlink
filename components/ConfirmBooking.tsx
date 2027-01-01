@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ErrorCode } from "@/lib/api/errors";
 import { postJson } from "@/lib/api/client";
 import { Alert } from "./Alert";
+import { AttachHeldCheck } from "./AttachHeldCheck";
 import { Button } from "./Button";
 import { useDictionary } from "./LanguageProvider";
 
@@ -22,13 +23,15 @@ export function ConfirmBooking({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode>();
   const [leaveOut, setLeaveOut] = useState(false);
+  const [heldId, setHeldId] = useState<string>();
+  const attached = checkId ?? heldId;
 
   async function confirm() {
     setBusy(true);
     setError(undefined);
     const result = await postJson<{ id: string }>("/api/v1/appointments", {
       slotId,
-      symptomCheckId: leaveOut ? undefined : checkId,
+      symptomCheckId: leaveOut ? undefined : attached,
     });
     // The button stays disabled while the next page loads.
     if (result.data) return router.push(`/patient/appointments?booked=${result.data.id}`);
@@ -42,7 +45,8 @@ export function ConfirmBooking({
 
   return (
     <div className="flex flex-col gap-2">
-      {checkId && (
+      {!checkId && <AttachHeldCheck onAttached={setHeldId} />}
+      {attached && (
         <div>
           {!leaveOut && <p className="font-medium">{t.doctorSees}</p>}
           <label className="flex min-h-11 items-center gap-3">

@@ -1,13 +1,14 @@
 // For client components.
 import { errorStatus, type ErrorCode } from "./errors";
 
-export async function postJson<T>(
+export async function sendJson<T>(
+  method: "POST" | "PUT",
   path: string,
   body?: unknown,
 ): Promise<{ data: T; error?: never } | { data?: never; error: ErrorCode }> {
   try {
     const response = await fetch(path, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -19,3 +20,5 @@ export async function postJson<T>(
     return { error: "UNEXPECTED" };
   }
 }
+
+export const postJson = <T>(path: string, body?: unknown) => sendJson<T>("POST", path, body);
