@@ -12,7 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings=0",
     "test": "vitest run",
-    "check:env": "tsx scripts/check-env.ts"
+    "check:env": "tsx scripts/check-env.ts",
+    "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
