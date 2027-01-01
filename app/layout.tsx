@@ -11,7 +11,7 @@ const nastaliq = Noto_Nastaliq_Urdu({ subsets: ["arabic"], variable: "--font-nas
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
-  return { title: t.appName, description: t.homeTagline };
+  return { title: t.common.appName, description: t.common.homeTagline };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

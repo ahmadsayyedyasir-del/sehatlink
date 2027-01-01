@@ -39,3 +39,10 @@ Migrations 0001 and 0002 were edited directly, because neither had been applied 
 - The language switch is a server action that sets the `lang` cookie. It writes no business data.
 - Every page is rendered on demand, because the layout reads the cookie.
 - Inter and Noto Nastaliq Urdu come through `next/font`, which serves them from our own server. The first build needs the internet.
+
+## 1 January 2027: sign-in
+
+- Sign-in, sign-up and sign-out are server actions. Sign-out ends the session on that device only.
+- A wrong email and a wrong password give the same message. Sign-up does say when an email is already used.
+- The 8 character password minimum is checked by our server. Supabase keeps its own minimum for direct calls.
+- `GET /api/v1/health` answers 500 with `DATABASE_UNAVAILABLE` when the database does not answer.
