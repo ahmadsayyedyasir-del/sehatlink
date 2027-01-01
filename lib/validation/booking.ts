@@ -30,6 +30,15 @@ export function lenientFilters(input: Record<string, unknown>): DoctorFilters {
 
 export const idSchema = z.uuid();
 
+/** The symptom check carried through the booking pages. Anything else is dropped. */
+export function checkParam(value: unknown): string | undefined {
+  const result = idSchema.safeParse(value);
+  return result.success ? result.data : undefined;
+}
+
+export const withCheck = (path: string, check: string | undefined) =>
+  check ? `${path}${path.includes("?") ? "&" : "?"}check=${check}` : path;
+
 export const bookingSchema = z.object({
   slotId: z.uuid(),
   symptomCheckId: z.uuid().optional(),

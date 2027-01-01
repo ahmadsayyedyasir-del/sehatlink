@@ -1,6 +1,8 @@
 // Trains the second safety layer on data/danger_examples.json and data/symptom_examples.json and
 // writes lib/triage/danger.json. It never reads data/symptom_test.csv.
-// Rounds 1 to 3 choose the thresholds, round 4 is the test, then the saved model uses all four.
+// Rounds 4 and 6 are the test. The other rounds choose the thresholds, then the saved model uses all.
+// Rounds 5 and 7 hold everyday sentences that look like danger but are not ("I want a checkup"),
+// and more self-harm wording for this layer. The rules were not written from round 7.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dangerVector, pieces, probability, type DangerModel } from "../lib/triage/danger";
@@ -10,12 +12,14 @@ import { random } from "../lib/triage/train";
 const SIZE = 8192;
 const SEED = 2027;
 const FOLDS = 5;
-const L2 = 0.0005;
+const L2 = 0.0001;
 // The largest share of ordinary sentences that may get a question, or a support message.
 const MAX_ASKED = 0.15;
 const MAX_SUPPORT = 0.02;
 
 type Label = "danger" | "self_harm" | "ordinary";
+const TEST_ROUNDS = [4, 6];
+
 type Row = { text: string; label: Label; round: number };
 
 function fit(vectors: [number, number][][], targets: boolean[]) {
@@ -47,15 +51,18 @@ function train(rows: Row[]) {
   return {
     idf,
     danger: fit(danger.map(({ i }) => vectors[i]), danger.map(({ row }) => row.label === "danger")),
-    selfHarm: fit(vectors, rows.map((row) => row.label === "self_harm")),
+    selfHarm: fit(rows.map((row) => dangerVector(row.text, idf, true)), rows.map((row) => row.label === "self_harm")),
   };
 }
 
 type Scored = Row & { danger: number; selfHarm: number };
 const score = (rows: Row[], model: ReturnType<typeof train>): Scored[] =>
   rows.map((row) => {
-    const vector = dangerVector(row.text, model.idf);
-    return { ...row, danger: probability(vector, model.danger), selfHarm: probability(vector, model.selfHarm) };
+    return {
+      ...row,
+      danger: probability(dangerVector(row.text, model.idf), model.danger),
+      selfHarm: probability(dangerVector(row.text, model.idf, true), model.selfHarm),
+    };
   });
 
 /** The lowest threshold that stays within the allowed share of ordinary sentences. */
@@ -75,7 +82,7 @@ const ordinary = (JSON.parse(symptoms) as { text: string }[])
   .filter((row) => screen(row.text).kind === "clear")
   .map((row): Row => ({ text: row.text, label: "ordinary", round: 0 }));
 
-const early = [...all.filter((row) => row.round < 4), ...ordinary];
+const early = [...all.filter((row) => !TEST_ROUNDS.includes(row.round)), ...ordinary];
 const next = random(SEED);
 const folds = early.map(() => Math.floor(next() * FOLDS));
 const outOfFold = Array.from({ length: FOLDS }, (_, fold) =>
@@ -84,8 +91,14 @@ const outOfFold = Array.from({ length: FOLDS }, (_, fold) =>
 const dangerThreshold = threshold(outOfFold, "danger", MAX_ASKED);
 const selfHarmThreshold = threshold(outOfFold, "selfHarm", MAX_SUPPORT);
 
-// Round 4 was written after the rules and was not used above.
-const test = score(all.filter((row) => row.round === 4), train(early));
+const found = (label: Label, key: "danger" | "selfHarm", from: number) => {
+  const rows = outOfFold.filter((row) => row.label === label);
+  return `${rows.filter((row) => row[key] >= from).length} of ${rows.length}`;
+};
+console.log(`Folds, second layer alone: danger ${found("danger", "danger", dangerThreshold)}, self-harm ${found("self_harm", "selfHarm", selfHarmThreshold)}.`);
+
+// Written after the rules they test, and not used above.
+const test = score(all.filter((row) => TEST_ROUNDS.includes(row.round)), train(early));
 const caught = (label: Label, rulesOnly: boolean) => {
   const rows = test.filter((row) => row.label === label);
   const hits = rows.filter((row) => {
@@ -120,6 +133,6 @@ const body = {
 const modelVersion = `danger-${createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 10)}`;
 writeFileSync("lib/triage/danger.json", `${JSON.stringify({ modelVersion, ...body } satisfies DangerModel & { evaluation: unknown })}\n`);
 console.log(`Thresholds: question from ${dangerThreshold}, support message from ${selfHarmThreshold}.`);
-console.log("Round 4, not used for training or thresholds (caught, or for ordinary: interrupted):");
+console.log("Rounds 4 and 6, not used for training or thresholds (caught, or for ordinary: interrupted):");
 console.table(evaluation);
 console.log(`Saved lib/triage/danger.json as ${modelVersion}.`);

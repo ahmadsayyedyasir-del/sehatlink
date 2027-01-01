@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { nameOf, type Language } from "@/lib/i18n";
 import type { CheckResult } from "@/lib/triage/check";
+import { withCheck } from "@/lib/validation/booking";
 import { Button, buttonClass } from "./Button";
 import { Card } from "./Card";
 import { useDictionary, useLanguage } from "./LanguageProvider";
@@ -20,10 +21,12 @@ export function SymptomResult({
   result,
   specialties,
   onRestart,
+  offerSignIn,
 }: {
   result: CheckResult;
   specialties: SpecialtyName[];
   onRestart: () => void;
+  offerSignIn: boolean;
 }) {
   const { symptoms: t, common } = useDictionary();
   const language = useLanguage();
@@ -64,7 +67,7 @@ export function SymptomResult({
                 </bdi>
               </p>
               <Link
-                href={`/doctors?specialty=${specialty.id}`}
+                href={withCheck(`/doctors?specialty=${specialty.id}`, result.checkId ?? undefined)}
                 className={`mt-2 ${buttonClass(i === 0 ? "primary" : "secondary")}`}
               >
                 {t.seeDoctors}
@@ -78,6 +81,14 @@ export function SymptomResult({
       <p className="mt-1">{t.worse}</p>
       <p className="mt-1">{t.helpLine}</p>
       {result.checkId && <p className="mt-1 text-primary">{t.saved}</p>}
+      {offerSignIn && (
+        <div className="mt-2">
+          <p className="text-muted">{t.heldNote}</p>
+          <Link href="/sign-in?next=%2Fsymptom-check" className={`mt-2 ${buttonClass("secondary")}`}>
+            {t.signInToSave}
+          </Link>
+        </div>
+      )}
       <NotReviewed />
       <Button variant="secondary" className="mt-4" onClick={onRestart}>
         {t.startAgain}

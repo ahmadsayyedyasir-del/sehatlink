@@ -8,16 +8,28 @@ import { Alert } from "./Alert";
 import { Button } from "./Button";
 import { useDictionary } from "./LanguageProvider";
 
-export function ConfirmBooking({ slotId, backPath }: { slotId: string; backPath: string }) {
+export function ConfirmBooking({
+  slotId,
+  backPath,
+  checkId,
+}: {
+  slotId: string;
+  backPath: string;
+  checkId?: string;
+}) {
   const t = useDictionary().booking;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode>();
+  const [leaveOut, setLeaveOut] = useState(false);
 
   async function confirm() {
     setBusy(true);
     setError(undefined);
-    const result = await postJson<{ id: string }>("/api/v1/appointments", { slotId });
+    const result = await postJson<{ id: string }>("/api/v1/appointments", {
+      slotId,
+      symptomCheckId: leaveOut ? undefined : checkId,
+    });
     // The button stays disabled while the next page loads.
     if (result.data) return router.push(`/patient/appointments?booked=${result.data.id}`);
     // This time is gone, so go back to the free times, which are read again.
@@ -30,6 +42,20 @@ export function ConfirmBooking({ slotId, backPath }: { slotId: string; backPath:
 
   return (
     <div className="flex flex-col gap-2">
+      {checkId && (
+        <div>
+          {!leaveOut && <p className="font-medium">{t.doctorSees}</p>}
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={leaveOut}
+              onChange={(event) => setLeaveOut(event.target.checked)}
+              className="size-5 shrink-0 accent-primary"
+            />
+            <span>{t.leaveOut}</span>
+          </label>
+        </div>
+      )}
       {error && <Alert>{t.errors[error]}</Alert>}
       <Button onClick={confirm} disabled={busy}>
         {t.confirm}

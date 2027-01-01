@@ -1,6 +1,7 @@
 import { fail, handle, ok, readJson } from "@/lib/api/response";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { bookSlot, listVisits } from "@/lib/booking/appointments";
+import { canLinkCheck } from "@/lib/booking/checks";
 import { bookingSchema } from "@/lib/validation/booking";
 
 export function GET() {
@@ -20,7 +21,9 @@ export function POST(request: Request) {
     const input = bookingSchema.safeParse(await readJson(request));
     if (!input.success) return fail("INVALID_INPUT");
 
-    const result = await bookSlot(input.data.slotId, input.data.symptomCheckId);
+    const { slotId, symptomCheckId } = input.data;
+    if (symptomCheckId && !(await canLinkCheck(symptomCheckId, user.id))) return fail("NOT_FOUND");
+    const result = await bookSlot(slotId, symptomCheckId);
     return result.error ? fail(result.error) : ok({ id: result.id }, 201);
   });
 }

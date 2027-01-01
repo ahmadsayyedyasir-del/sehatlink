@@ -35,4 +35,14 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | `POST /symptom-checks`, rate limit, saving with consent | Verified. Nothing is saved without consent or for self-harm (checked in the database). |
 | Symptom checker page and links | Verified. 209 browser and API checks passed. |
 | Booking, cancelling, roles, sign-out, session refresh after expiry | Verified again after the speed change, 11 checks. |
-| Wider rules and second safety layer | Tested. Round 4: danger 40 of 45, self-harm 7 of 12, ordinary interrupted 7 of 35. Known false alarms are in `docs/DECISIONS.md`. Not clinically reviewed. |
+| Wider rules and second safety layer | Tested. Rounds 4 and 6: danger 67 of 70, self-harm 18 of 24, ordinary interrupted 9 of 90. AI-written sentences. Known gaps are in `docs/DECISIONS.md`. Not clinically reviewed. |
+
+## Step 4 of 6: ranking and one journey
+
+| Part | Status |
+| --- | --- |
+| Ranking by free time (60) and distance (40), with reasons | Verified. Unit tests, and page order matched the API in both languages. |
+| "Where are you?": browser location or area, rounded, 30-minute cookie | Verified, including a refused permission. The browser location was simulated. |
+| Symptom check carried to booking, with a leave-out box | Verified signed in and signed out then in, both languages, 360 px and 1280 px. |
+| Held symptom text: 30 minutes, discard, sign-out | Verified. |
+| Emergency checks never linked to booking | Verified, in the page and the API. |

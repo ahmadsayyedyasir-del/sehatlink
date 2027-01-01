@@ -1,23 +1,31 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Button, buttonClass } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { DoctorSummary } from "@/components/DoctorSummary";
 import { EmptyState } from "@/components/EmptyState";
 import { Input } from "@/components/Input";
+import { NearControl } from "@/components/NearControl";
 import { Select } from "@/components/Select";
-import { listDoctors, listSpecialties } from "@/lib/doctors/queries";
+import { listAreaCentres, listDoctors, listSpecialties } from "@/lib/doctors/queries";
 import { areas, genders, specialtyIds } from "@/lib/doctors/values";
-import { nameOf } from "@/lib/i18n";
+import { fill, nameOf } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
+import { NEAR_COOKIE, parseNear } from "@/lib/ranking/location";
 import { formatDate, formatTime } from "@/lib/time";
-import { lenientFilters } from "@/lib/validation/booking";
+import { checkParam, lenientFilters, withCheck } from "@/lib/validation/booking";
 
 export default async function DoctorsPage({ searchParams }: PageProps<"/doctors">) {
-  const filters = lenientFilters(await searchParams);
-  const [{ language, t }, doctors, specialties] = await Promise.all([
+  const query = await searchParams;
+  const filters = lenientFilters(query);
+  const check = checkParam(query.check);
+  const near = parseNear((await cookies()).get(NEAR_COOKIE)?.value);
+  const [{ language, t }, doctors, specialties, centres] = await Promise.all([
     getI18n(),
-    listDoctors(filters),
+    listDoctors(filters, near),
     listSpecialties(),
+    // Without the areas the list still works, only the area choice is empty.
+    listAreaCentres().catch(() => []),
   ]);
   const d = t.doctors;
   const any = { value: "", label: d.any };
@@ -30,6 +38,7 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
         <h2 className="text-lg font-semibold">{d.filters}</h2>
         {/* A plain GET form: the filters stay in the address. The key resets the fields. */}
         <form key={JSON.stringify(filters)} action="/doctors" className="mt-2 grid gap-4 sm:grid-cols-2">
+          {check && <input type="hidden" name="check" value={check} />}
           <Select
             label={d.specialty}
             name="specialty"
@@ -64,12 +73,16 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
           />
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button type="submit">{d.apply}</Button>
-            <Link href="/doctors" className={buttonClass("secondary")}>
+            <Link href={withCheck("/doctors", check)} className={buttonClass("secondary")}>
               {d.clear}
             </Link>
           </div>
         </form>
       </Card>
+
+      <NearControl centres={centres} isSet={near !== null} />
+
+      <p className="mt-4 font-medium">{!filters.specialty ? d.orderNext : near ? d.orderBoth : d.orderFree}</p>
 
       <div className="mt-4 flex flex-col gap-4">
         {doctors.length === 0 && <EmptyState title={d.emptyTitle} text={d.emptyText} />}
@@ -81,7 +94,7 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
               t={d}
               name={
                 <h2 className="text-lg font-semibold">
-                  <Link href={`/doctors/${doctor.id}`} className="text-primary underline">
+                  <Link href={withCheck(`/doctors/${doctor.id}`, check)} className="text-primary underline">
                     {nameOf(language, doctor)}
                   </Link>
                 </h2>
@@ -92,6 +105,9 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
                 ? `${d.nextSlot}: ${formatDate(doctor.nextSlot, language)}${d.separator}${formatTime(doctor.nextSlot, language)}`
                 : d.noSlot}
             </p>
+            {doctor.reasons.distanceKm !== null && (
+              <p>{fill(d.away, "km", Math.max(1, Math.round(doctor.reasons.distanceKm)))}</p>
+            )}
           </Card>
         ))}
       </div>

@@ -22,11 +22,22 @@ function hash(text: string): number {
   return value >>> 0;
 }
 
+// Words every kind of sentence uses. The self-harm part leaves them out: with them,
+// "I want a checkup" looks like "I want to die".
+const filler = new Set(
+  normalise(
+    "i a an the is am are to of for my me and want wants wanted have has need feel " +
+      "main mein mai mujhe mujhay mera meri mere hai hain hoon hun ho ka ki ke ko se aur ye wo " +
+      "chahta chahti chahte chahiye chahye raha rahi rahe " +
+      "میں مجھے میرا میری میرے ہے ہیں ہوں ہو کا کی کے کو سے اور یہ وہ چاہتا چاہتی چاہتے چاہیے رہا رہی رہے",
+  ).split(" "),
+);
+
 /** Counts of the 2 to 5 letter pieces of each word, each piece in one of `size` places. */
-export function pieces(text: string, size: number): Map<number, number> {
+export function pieces(text: string, size: number, skipFiller = false): Map<number, number> {
   const counts = new Map<number, number>();
   for (const word of normalise(text).split(" ")) {
-    if (!word) continue;
+    if (!word || (skipFiller && filler.has(word))) continue;
     const padded = ` ${word} `;
     for (let length = 2; length <= 5; length++) {
       for (let at = 0; at + length <= padded.length; at++) {
@@ -39,8 +50,12 @@ export function pieces(text: string, size: number): Map<number, number> {
 }
 
 /** The pieces weighted by how rare they are, with length 1. */
-export function dangerVector(text: string, idf: ArrayLike<number>): [place: number, value: number][] {
-  const list = [...pieces(text, idf.length)].map(
+export function dangerVector(
+  text: string,
+  idf: ArrayLike<number>,
+  skipFiller = false,
+): [place: number, value: number][] {
+  const list = [...pieces(text, idf.length, skipFiller)].map(
     ([place, count]) => [place, (1 + Math.log(count)) * idf[place]] as [number, number],
   );
   const length = Math.sqrt(list.reduce((sum, [, value]) => sum + value * value, 0)) || 1;
@@ -56,9 +71,8 @@ export function probability(
 }
 
 export function dangerCheck(text: string, model: DangerModel): { ask: boolean; support: boolean } {
-  const vector = dangerVector(text, model.idf);
   return {
-    ask: probability(vector, model.danger) >= model.dangerThreshold,
-    support: probability(vector, model.selfHarm) >= model.selfHarmThreshold,
+    ask: probability(dangerVector(text, model.idf), model.danger) >= model.dangerThreshold,
+    support: probability(dangerVector(text, model.idf, true), model.selfHarm) >= model.selfHarmThreshold,
   };
 }

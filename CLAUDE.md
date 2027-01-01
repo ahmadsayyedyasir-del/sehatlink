@@ -131,7 +131,7 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | --- | --- | --- |
 | `GET /health` | Public | App and database status |
 | `POST /symptom-checks` | Public | Emergency check, then top 3 specialties. Saved only for a signed-in patient who gave consent |
-| `GET /doctors?specialty=&area=&lat=&lng=&gender=&maxFee=` | Public | Ranked doctors with score and reasons |
+| `GET /doctors?specialty=&area=&gender=&maxFee=` | Public | Ranked doctors with score and reasons. The patient's rounded location comes from the `near` cookie, never the address |
 | `GET /doctors/:id` | Public | Profile |
 | `GET /doctors/:id/slots?from=&to=` | Public | Free slots |
 | `POST /appointments` | Patient | Book. `409 SLOT_TAKEN` if already booked |

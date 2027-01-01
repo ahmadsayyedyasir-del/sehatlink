@@ -135,3 +135,40 @@ Found by trying sentences, and not changed, because the rules were supplied as t
 ## 1 January 2027: migration 0003 (file only, not applied)
 
 A doctor could read intake answers and symptom checks directly with the public key, so no log would be kept. `open_visit_record` returns the record and logs the access, and the two direct read policies are dropped. Visit note policies stay. The technical lead tests the SQL before it is applied. The plan for Steps 4 and 5 is in `docs/steps-4-5-plan.md`.
+
+## 1 January 2027: Step 4 choices
+
+- The held symptom text is in `sessionStorage`, for 30 minutes. It is cleared on saving, "Discard", "Start again" and sign-out.
+- An emergency check is never attached to a booking. The page and the API check this; `book_slot` checks only that the check is the caller's own.
+- The location cookie is written in the browser, so the exact position never reaches the server.
+- A visitor who signs in from the booking page, not from the result, gets the booking without the check. It is offered for saving on the next visit to the symptom page.
+
+## 1 January 2027: false alarms corrected
+
+Everyday meanings of `utha le`, `thakawat`, `nahi rehna`, `roti nahi`, `phat raha`, `jism akar` and `limp` no longer trigger. The self-harm part of the second layer leaves filler words out. Rounds 5 and 7 are new training sentences; rounds 4 and 6 are the test. These numbers replace the ones above.
+
+| Rounds 4 and 6 | Rules only | Rules and second layer |
+| --- | --- | --- |
+| Danger sentences caught (alert or question) | 30 of 70 | 67 of 70 |
+| Self-harm sentences caught | 10 of 24 | 18 of 24 |
+| Ordinary sentences interrupted | 2 of 90 | 9 of 90 |
+
+The sentences are AI-written. Some round 7 sentences were written after seeing earlier results, and `tests/unit/everyday.test.ts` requires quiet on the ordinary sentences of rounds 5 to 7, which includes the round 6 test sentences. So the numbers may be a little optimistic. Nothing is clinically reviewed.
+
+### Still triggering
+
+| Sentence | Gives |
+| --- | --- |
+| "sabzi kaatte hue ungli kat gayi" | emergency |
+| "munh mein ek taraf chhala hai" | emergency |
+| "sar dard se phat raha hai" | the general question, no alert |
+
+### Wording the narrower rules no longer alert on
+
+| Sentence | Now |
+| --- | --- |
+| "meri beti roti nahi" (a girl baby does not cry) | nothing; "rota nahi" still alerts |
+| "my son is limp" | nothing |
+| "nai paida hui bachi roti nahi" | general question |
+| "bachay ka jism akar raha hai" (a fit), "the child has become limp" | general question |
+| "ab aur nahi rehna chahta" | support message only |

@@ -8,5 +8,5 @@ export default async function SymptomCheckPage() {
     listSpecialties().catch(() => []),
     getCurrentUser().catch(() => null),
   ]);
-  return <SymptomChecker specialties={specialties} canSave={user?.role === "patient"} />;
+  return <SymptomChecker specialties={specialties} canSave={user?.role === "patient"} signedIn={user !== null} />;
 }

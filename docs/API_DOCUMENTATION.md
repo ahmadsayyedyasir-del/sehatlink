@@ -77,7 +77,13 @@ Errors: `INVALID_INPUT`, `TOO_MANY_REQUESTS`.
 
 ## GET /doctors
 
-Public. Approved doctors, sorted by next free slot. All parameters are optional, and an empty value means any.
+Public. Approved doctors. All parameters are optional, and an empty value means any.
+
+With `specialty`, they are ranked: 60 percent how soon they are free (`1 − days / 14`), 40 percent distance (`1 − km / 20`), neither below 0. Without a location, only the first counts. Without `specialty`, the earliest free slot comes first and `score` is `null`.
+
+The location is read from the `near` cookie (`31.51_74.35`, rounded to about 1 km, kept 30 minutes). It is never a parameter. A bad value is ignored.
+
+Each doctor has `score`, `reasons: { nextSlot, distanceKm }` and `location: { latitude, longitude }` (the clinic's).
 
 | Parameter | Accepted values |
 | --- | --- |
@@ -107,6 +113,8 @@ Patient. Body:
 ```json
 { "slotId": "uuid", "symptomCheckId": "uuid, optional" }
 ```
+
+`symptomCheckId` must be the caller's own check, and not an emergency one. Otherwise `NOT_FOUND`.
 
 Answers 201 with `{ "data": { "id": "uuid" } }`. The symptom check must belong to the patient.
 

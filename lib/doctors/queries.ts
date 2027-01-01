@@ -1,7 +1,9 @@
 import "server-only";
-import { sortByNextSlot } from "@/lib/ranking/next-slot";
+import { centreOf } from "@/lib/ranking/location";
+import { rankDoctors, type Point, type Reasons } from "@/lib/ranking/score";
 import { createClient } from "@/lib/supabase/server";
 import type { DoctorFilters } from "@/lib/validation/booking";
+import { areas, type Area } from "./values";
 
 // Only public columns. The database refuses the rest.
 const COLUMNS =
@@ -18,7 +20,7 @@ type Row = {
   is_demo: boolean;
   specialty_id: string;
   specialties: { name_en: string; name_ur: string };
-  clinics: { name_en: string; name_ur: string; city: string; area: string };
+  clinics: { name_en: string; name_ur: string; city: string; area: string; latitude: number; longitude: number };
 };
 
 const toDoctor = (row: Row) => ({
@@ -37,15 +39,16 @@ const toDoctor = (row: Row) => ({
     city: row.clinics.city,
     area: row.clinics.area,
   },
+  location: { latitude: row.clinics.latitude, longitude: row.clinics.longitude },
 });
 
 export type Doctor = ReturnType<typeof toDoctor>;
-export type ListedDoctor = Doctor & { nextSlot: string | null };
+export type ListedDoctor = Doctor & { nextSlot: string | null; score: number | null; reasons: Reasons };
 export type Slot = { id: string; startsAt: string; endsAt: string };
 
-const SELECT = `${COLUMNS}, specialties(name_en, name_ur), clinics!inner(name_en, name_ur, city, area)`;
+const SELECT = `${COLUMNS}, specialties(name_en, name_ur), clinics!inner(name_en, name_ur, city, area, latitude, longitude)`;
 
-export async function listDoctors(filters: DoctorFilters): Promise<ListedDoctor[]> {
+export async function listDoctors(filters: DoctorFilters, near: Point | null): Promise<ListedDoctor[]> {
   const supabase = await createClient();
   // The status filter is needed: an admin may read pending doctors too.
   let query = supabase.from("doctors").select(SELECT).eq("status", "approved");
@@ -60,9 +63,22 @@ export async function listDoctors(filters: DoctorFilters): Promise<ListedDoctor[
   const slots = new Map(
     (next.data as { doctor_id: string; starts_at: string | null }[]).map((s) => [s.doctor_id, s.starts_at]),
   );
-  return sortByNextSlot(
+  return rankDoctors(
     (doctors.data as unknown as Row[]).map((row) => ({ ...toDoctor(row), nextSlot: slots.get(row.id) ?? null })),
+    { now: new Date(), near, bySpecialty: filters.specialty !== undefined },
   );
+}
+
+/** The middle of each area's clinics, for a patient who picks an area. */
+export async function listAreaCentres(): Promise<{ area: Area; centre: Point }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("clinics").select("area, latitude, longitude");
+  if (error) throw new Error("Clinics could not be read");
+  const clinics = data as (Point & { area: string })[];
+  return areas.flatMap((area) => {
+    const centre = centreOf(clinics.filter((clinic) => clinic.area === area));
+    return centre ? [{ area, centre }] : [];
+  });
 }
 
 type Specialty = { id: string; nameEn: string; nameUr: string };

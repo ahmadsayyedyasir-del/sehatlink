@@ -94,14 +94,14 @@ No question asks for a dose, and the app never suggests a medicine.
 - Editable while the visit is `booked` and has not started (the 0002 policies already say so).
 - `GET` and `PUT /appointments/:id/intake`. Check order: signed in, role, Zod, ownership. Patient writes; the doctor reads through part F only.
 
-**Safety on intake text.** The server joins the text answers and checks them before saving.
+**Safety on intake text.** The server checks each text answer on its own before saving, never joined together, so words from two answers cannot combine into a false alarm. The strictest result of any answer applies.
 
 - `screen()` gives crisis: save nothing, log nothing, show the support message.
 - `dangerCheck()` says support: show the support message and do not save, as the symptom check does. The patient is told it was not saved.
 - `screen()` gives an alert: save the answers and show only the emergency advice.
 - `screen()` asks a follow-up: show the same question; yes or not sure gives the emergency advice.
 
-Open point for the approval prompt: the second layer has false alarms ("I have a rash" is one), so the second rule can block an ordinary intake until the patient rewords it.
+Decided on 1 January 2027: keep the strict rule. If the second layer says support for an answer, show the message and do not save, even though a false alarm then blocks the intake until the patient rewords it.
 
 ## E. Doctor pages (Step 5)
 

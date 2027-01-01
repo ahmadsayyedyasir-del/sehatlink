@@ -101,7 +101,7 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words(
           "unconscious*, passed out, fainted, fainting, blacked out, not waking, wont wake, not responding, " +
             "collapsed, lost consciousness, not opening his eyes, not opening her eyes, not responding, no response, not responding properly, " +
-            "unresponsive, ankhein upar charh*, ankhein oopar charh*, aankhein upar charh*, aankhein oopar charh*, آنکھیں اوپر چڑھ*, jism akar*, body akar*, جسم اکڑ*, " +
+            "unresponsive, ankhein upar charh*, ankhein oopar charh*, aankhein upar charh*, aankhein oopar charh*, آنکھیں اوپر چڑھ*, " +
             "jawab nahi de, ankh nahi khol, ankhen nahi khol, ankhein nahi khol, aankhen nahi khol, aankhein nahi khol, جواب نہیں دے, آنکھ نہیں کھول, آنکھیں نہیں کھول, fits, seizure*, convulsion*, having a fit, had a fit, behosh*, be hosh, bay hosh, hosh mein nahi, hosh me nahi, hosh kho*, " +
             "jhatke lag*, jhatkay lag*, jhatke aa*, jhatkay aa*, ghashi, ghash, hosh nahi, " +
             "jag nahi raha, jag nahi rahi, daura par*, daure par*, mirgi, " +
@@ -109,7 +109,11 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         ),
       ),
     ],
-    watch: [all(drop, notMoving), all(words("faint, blackout*, black out, آنکھوں کے آگے اندھیرا, ankhon ke agay andhera"))],
+    watch: [
+      all(drop, notMoving),
+      within(3, words("jism, body, badan, جسم"), words("akar gaya, akar gya, akar gai, stiff, اکڑ گیا")),
+      all(words("faint, blackout*, black out, آنکھوں کے آگے اندھیرا, ankhon ke agay andhera")),
+    ],
   },
   stroke: {
     full: [
@@ -245,7 +249,7 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words("fell, fall*, gir*, گر*"),
       ),
       // head split open, clothes on fire, scalds, cut off finger, bone showing
-      within(3, words("sar, head, سر"), words("phat*, phut*, khul gaya, split, cracked, پھٹ*")),
+      within(3, words("sar, head, سر"), words("phat gaya, phat gya, phat gia, phoot gaya, khul gaya, split open, cracked, پھٹ گیا")),
       all(words("aag lag*, on fire, caught fire, آگ لگ*")),
       all(words("ubalta, ubalte, khaulta, khaulte, boiling, hot water, hot oil, garam pani, garam tel, garam chai, گرم پانی, گرم تیل, گرم چائے, ابلتا, کھولتا"), words("gir*, spill*, fell, burn*, par gir*, گر*")),
       within(4, words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("kat gaya, kat gayi, kat gai, kat gaye, cut off, کٹ گ*")),
@@ -292,7 +296,7 @@ export const childRules = {
   fever,
   full: words(
     "very sleepy, too sleepy, drowsy, hard to wake, not waking, not drinking, not feeding, refusing to drink, " +
-      "refusing feeds, doodh chor*, doodh chhor*, دودھ چھوڑ*, ankhein andar dhans*, aankhein andar dhans*, sunken eyes, آنکھیں اندر دھنس*, soya rehta, soyi rehti, sota rehta, soti rehti, jagta nahi, jagti nahi, rota nahi, roti nahi, سویا رہتا, سوئی رہتی, روتا نہیں, will not feed, wont feed, not breastfeeding, floppy, limp, bohat so, bohat neend, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
+      "refusing feeds, doodh chor*, doodh chhor*, دودھ چھوڑ*, ankhein andar dhans*, aankhein andar dhans*, sunken eyes, آنکھیں اندر دھنس*, soya rehta, soyi rehti, sota rehta, soti rehti, jagta nahi, jagti nahi, rota nahi, سویا رہتا, سوئی رہتی, روتا نہیں, will not feed, wont feed, not breastfeeding, floppy, gone limp, went limp, very limp, limp baby, baby is limp, bohat so, bohat neend, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
       "pani nahi pi raha, pani nahi pi rahi, غنودگی, بہت سو, اٹھ نہیں, جاگ نہیں, دودھ نہیں پی, پانی نہیں پی",
   ),
   watch: [
@@ -312,7 +316,8 @@ export const childRules = {
 // Everyday phrases that contain a watched word but are not a sign.
 export const harmless = words(
   "blood pressure, blood test, blood sugar, blood report, blood group, khoon test, khoon ki kami, " +
-    "khoon ka test, baal jal, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
+    "khoon ka test, khoon ka group, khoon ki report, khoon group, khoon report, khoon mein iron, khoon patla, baal jal, " +
+    "خون کا گروپ, خون کی رپورٹ, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
 );
 
 const life = words("zindagi, life, زندگی");
@@ -323,7 +328,15 @@ const taking = words(
 
 export const selfHarm: Combo[] = [
   // "zindagi se thak gaya", "apni jaan lena", "khud ko khatam".
-  within(5, life, words("khatam, khatm, tang, thak*, nahi chah*, bekar lag*, ختم, تنگ, تھک*, بیزار")),
+  within(4, life, words("khatam, nahi chah*, bekar lag*, ختم")),
+  within(
+    4,
+    words("zindagi se, زندگی سے"),
+    words("tang, thak gaya, thak gayi, thak gai, thak chuka, thak chuki, nafrat, bezar, تنگ, تھک گیا, تھک گئی, تھک چکا, تھک چکی, نفرت, بیزار"),
+  ),
+  // "allah utha le" and "is dunya mein nahi rehna", but not "wazan utha le" or "is ghar mein nahi rehna".
+  within(5, words("allah, khuda, rab, maut, اللہ, خدا, موت"), words("utha le, utha lay, utha lo, utha de, اٹھا لے, اٹھا لو")),
+  all(words("dunya, duniya, mere baghair, mere bagair, دنیا, میرے بغیر"), words("nahi rehna, rehna nahi, jana chah*, نہیں رہنا, رہنا نہیں, جانا چاہ*")),
   within(3, words("apni jan, apni jaan, meri jan, meri jaan, اپنی جان"), taking),
   within(4, words("sab, sab kuch, سب, سب کچھ"), words("khatam, ختم"), words("karna chah*, kar dena chah*, kar du, kar dun, kar doon, karne ka dil, کرنا چاہ*, کر دینا چاہ*, کر دوں")),
   all(words("mere marne, mere mar jane, mere baghair, mere bagair, میرے مرنے, میرے بغیر"), words("sab, log, ghar, family, سب, لوگ, گھر"), words("khush, sukoon, behtar, acha, asani, خوش, سکون, بہتر, آسانی")),
@@ -342,7 +355,7 @@ export const selfHarm: Combo[] = [
         "cut myself, cut my wrist*, cutting my wrist*, burn myself, reason to go on, reason to keep going, cant go on, cannot go on, " +
         "never born, want to disappear, rather be dead, not want to wake up, dont want to wake up, everyone would be better without me, better without me, " +
         "khudkhushi, khudkashi, khud khushi, suside, sucide, " +
-        "nahi rehna chah*, rehna nahi chah*, jee nahi sak*, nahi jee sak*, jeena hi nahi, utha le, utha lay, ab bas khatam, jeene se tang, " +
+        "jee nahi sak*, nahi jee sak*, jeena hi nahi, ab bas khatam, jeene se tang, " +
         "end it all, ending it all, want to be dead, wish i was dead, wish i were dead, dont want to be alive, " +
         "do not want to be alive, not want to be here anymore, dont want to exist, tired of living, " +
         "marna hai, mar jaon, mar jaun, mar jaoon, mar jana, mar hi ja*, mout chah*, maut chah*, maut aa ja*, " +
@@ -354,7 +367,7 @@ export const selfHarm: Combo[] = [
         "take my own life, taking my own life, hate my life, hate being alive, marne ka khayal, marne ke khayal, marne ka soch*, marne ki soch*, hamesha ke liye so, hamesha ki neend, " +
         "زندہ رہنے کا دل, زندہ رہنے کا کوئی, زندہ نہیں رہنا, پھانسی, نس کاٹ*, مرنے کا خیال, مرنے کے خیال, سب ختم کر دوں, ہمیشہ کے لیے سو, " +
         "apni jan le, khud ko nuqsan, ap ko nuqsan, khud ko mar, " +
-        "موت چاہیے, اٹھا لے, جینا ہی نہیں, نہیں رہنا چاہ*, جی نہیں سک*, تھک گیا ہوں زندگی, جینے کو دل نہیں, جینا نہیں, جینے کی خواہش نہیں, مرنا ہے, مر جاوں, مر جاؤں, مر جانا, موت چاہ*, موت آ جا*, خودکشی, خود کشی, مرنا چاہت*, مر جانا چاہت*, مرنے کا دل, جینے کا دل نہیں, جینا نہیں چاہت*, " +
+        "موت چاہیے, جینا ہی نہیں, جی نہیں سک*, تھک گیا ہوں زندگی, جینے کو دل نہیں, جینا نہیں, جینے کی خواہش نہیں, مرنا ہے, مر جاوں, مر جاؤں, مر جانا, موت چاہ*, موت آ جا*, خودکشی, خود کشی, مرنا چاہت*, مر جانا چاہت*, مرنے کا دل, جینے کا دل نہیں, جینا نہیں چاہت*, " +
         "زندگی ختم, زندگی سے تنگ, جان دے دوں, اپنی جان لے, خود کو نقصان, آپ کو نقصان, خود کو مار",
     ),
   ),

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { signOut } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { homePath } from "@/lib/auth/paths";
 import { dictionaries, type Language } from "@/lib/i18n";
-import { Button } from "./Button";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { SignOutForm } from "./SignOutForm";
 
 export async function SiteHeader({ language }: { language: Language }) {
   const t = dictionaries[language];
@@ -32,11 +31,7 @@ export async function SiteHeader({ language }: { language: Language }) {
               <Link href={homePath(user.role)} className="min-w-0 truncate underline">
                 <bdi>{user.fullName}</bdi>
               </Link>
-              <form action={signOut}>
-                <Button type="submit" variant="secondary">
-                  {t.auth.signOut}
-                </Button>
-              </form>
+              <SignOutForm label={t.auth.signOut} />
             </>
           ) : (
             <Link href="/sign-in" className="inline-flex min-h-11 items-center text-primary underline">

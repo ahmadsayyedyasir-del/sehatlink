@@ -7,11 +7,12 @@ import { ConfirmBooking } from "@/components/ConfirmBooking";
 import { DoctorSummary, place } from "@/components/DoctorSummary";
 import { EmptyState } from "@/components/EmptyState";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { canLinkCheck } from "@/lib/booking/checks";
 import { getDoctor, getOpenSlots } from "@/lib/doctors/queries";
 import { fill, nameOf } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { formatDate, formatShortDate, formatTime, karachiDay, nextDays, startOfDay } from "@/lib/time";
-import { idSchema } from "@/lib/validation/booking";
+import { checkParam, idSchema, withCheck } from "@/lib/validation/booking";
 
 export default async function DoctorPage({ params, searchParams }: PageProps<"/doctors/[id]">) {
   const id = idSchema.safeParse((await params).id);
@@ -33,7 +34,11 @@ export default async function DoctorPage({ params, searchParams }: PageProps<"/d
   const day = selected
     ? karachiDay(selected.startsAt)
     : (days.find((value) => value === query.day) ?? (slots[0] ? karachiDay(slots[0].startsAt) : days[0]));
-  const dayPath = `/doctors/${doctor.id}?day=${day}`;
+  const check = checkParam(query.check);
+  const dayPath = withCheck(`/doctors/${doctor.id}?day=${day}`, check);
+  // Only the patient's own check is attached, and only on the confirm step.
+  const attached =
+    selected && check && user?.role === "patient" && (await canLinkCheck(check, user.id)) ? check : undefined;
   // A chosen time that is no longer free was booked while the visitor signed in or waited.
   const gone =
     query.error === "SLOT_IN_PAST" || query.error === "SLOT_TAKEN"
@@ -91,7 +96,9 @@ export default async function DoctorPage({ params, searchParams }: PageProps<"/d
                 {b.signInToBook}
               </Link>
             )}
-            {user?.role === "patient" && <ConfirmBooking slotId={selected.id} backPath={dayPath} />}
+            {user?.role === "patient" && (
+              <ConfirmBooking slotId={selected.id} backPath={dayPath} checkId={attached} />
+            )}
             {user && user.role !== "patient" && <Alert>{b.patientsOnly}</Alert>}
             <Link href={dayPath} className={buttonClass("secondary")}>
               {b.back}
@@ -105,7 +112,7 @@ export default async function DoctorPage({ params, searchParams }: PageProps<"/d
             {days.map((value) => (
               <li key={value}>
                 <Link
-                  href={`/doctors/${doctor.id}?day=${value}`}
+                  href={withCheck(`/doctors/${doctor.id}?day=${value}`, check)}
                   aria-current={value === day ? "date" : undefined}
                   scroll={false}
                   className="flex min-h-11 h-full items-center justify-center rounded-lg border border-line bg-white px-1 text-center aria-[current=date]:border-primary aria-[current=date]:bg-primary aria-[current=date]:text-white"

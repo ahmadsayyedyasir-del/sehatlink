@@ -32,6 +32,19 @@ const en = {
   },
   cities: { Lahore: "Lahore" },
   separator: ", ",
+  whereTitle: "Where are you?",
+  whereHint: "Only used to order doctors. Rounded to about 1 km and forgotten after 30 minutes.",
+  useLocation: "Use my location",
+  finding: "Finding your location…",
+  pickArea: "Or choose your area",
+  chooseArea: "Choose an area",
+  locationSet: "Your location is set.",
+  locationFailed: "Your location could not be read. Choose your area instead.",
+  clearLocation: "Clear location",
+  away: "About {km} km away",
+  orderNext: "Ordered by the earliest free time. Choose a specialty to also rank by distance.",
+  orderFree: "Ordered by the earliest free time. Say where you are to count distance too.",
+  orderBoth: "Ordered by free time (60%) and distance (40%).",
 };
 
 const ur: typeof en = {
@@ -68,6 +81,19 @@ const ur: typeof en = {
   },
   cities: { Lahore: "لاہور" },
   separator: "، ",
+  whereTitle: "آپ کہاں ہیں؟",
+  whereHint: "صرف ڈاکٹروں کی ترتیب کے لیے۔ تقریباً 1 کلومیٹر تک گول کی جاتی ہے اور 30 منٹ بعد بھلا دی جاتی ہے۔",
+  useLocation: "میری لوکیشن استعمال کریں",
+  finding: "آپ کی لوکیشن معلوم کی جا رہی ہے…",
+  pickArea: "یا اپنا علاقہ منتخب کریں",
+  chooseArea: "علاقہ منتخب کریں",
+  locationSet: "آپ کی لوکیشن طے ہو گئی ہے۔",
+  locationFailed: "آپ کی لوکیشن معلوم نہیں ہو سکی۔ اس کے بجائے اپنا علاقہ منتخب کریں۔",
+  clearLocation: "لوکیشن ہٹائیں",
+  away: "تقریباً {km} کلومیٹر دور",
+  orderNext: "سب سے پہلے خالی وقت کے مطابق ترتیب۔ فاصلے کو بھی شامل کرنے کے لیے شعبہ منتخب کریں۔",
+  orderFree: "سب سے پہلے خالی وقت کے مطابق ترتیب۔ فاصلہ شامل کرنے کے لیے بتائیں کہ آپ کہاں ہیں۔",
+  orderBoth: "خالی وقت (60 فیصد) اور فاصلے (40 فیصد) کے مطابق ترتیب۔",
 };
 
 export const doctors = { en, ur };
