@@ -8,6 +8,7 @@ import { DangerSigns } from "./DangerSigns";
 import { EmergencyAdvice } from "./EmergencyAdvice";
 import { FollowUpQuestion } from "./FollowUpQuestion";
 import { SymptomForm, type FormValues } from "./SymptomForm";
+import { SupportMessage } from "./SupportMessage";
 import { SymptomResult, type SpecialtyName } from "./SymptomResult";
 
 const emptyForm: FormValues = { text: "", age: "", sex: "", consent: false };
@@ -50,14 +51,22 @@ export function SymptomChecker({ specialties, canSave }: { specialties: Specialt
   if (step === "danger") {
     return <DangerSigns onEmergency={() => setStep("emergency")} onNone={() => setStep("form")} />;
   }
-  if (step === "emergency" || result?.kind === "emergency") return <EmergencyAdvice onRestart={restart} />;
+  if (step === "emergency") return <EmergencyAdvice onRestart={restart} />;
   if (result?.kind === "crisis") return <EmergencyAdvice crisis onRestart={restart} />;
-  if (result?.followUp) {
+  if (result) {
     return (
-      <FollowUpQuestion signs={result.followUp.signs} busy={busy} failure={failure} onAnswer={send} />
+      <>
+        {result.support && <SupportMessage />}
+        {result.kind === "emergency" ? (
+          <EmergencyAdvice onRestart={restart} />
+        ) : result.followUp ? (
+          <FollowUpQuestion signs={result.followUp.signs} busy={busy} failure={failure} onAnswer={send} />
+        ) : (
+          <SymptomResult result={result} specialties={specialties} onRestart={restart} />
+        )}
+      </>
     );
   }
-  if (result) return <SymptomResult result={result} specialties={specialties} onRestart={restart} />;
   return (
     <SymptomForm
       values={values}

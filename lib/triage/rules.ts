@@ -11,7 +11,7 @@ const pressure = words("pressure, tight*, squeez*, crushing, dabao, dabav, jakra
 const sudden = words("sudden*, achanak, اچانک");
 const severe = words(
   "severe*, unbearable, terrible, worst, very bad, shadeed, bardasht nahi, bardasht se bahar, " +
-    "شدید, برداشت نہیں, برداشت سے باہر",
+    "naqabil e bardasht, naqabile bardasht, na qabil e bardasht, excruciating, شدید, برداشت نہیں, برداشت سے باہر, ناقابل برداشت",
 );
 const much = words("very, a lot, bohat, zyada, بہت, زیادہ");
 const fever = words("fever*, bukhar, بخار");
@@ -23,11 +23,32 @@ const childWords = words(
   "baby, babies, child*, infant*, newborn*, toddler*, son, daughter, bacha, beta, beti, nomolood, " +
     "بچہ, بچے, بچی, بچوں, بیٹا, بیٹے, بیٹی, نومولود",
 );
-const pregnant = words("pregnan*, hamal, expecting a baby, حمل, حاملہ");
+const pregnant = words(
+  "pregnan*, hamal, hamla, haamla, hamila, haamila, umeed se, ummeed se, expecting a baby, حمل, حاملہ, امید سے",
+);
+const limb = words(
+  "hath, haath, bazu, bazoo, tang, taang, paon, arm, leg, hand, ہاتھ, بازو, ٹانگ, پاوں, پاؤں",
+);
+const notMoving = words(
+  "cannot move, cant move, can not move, unable to move, not moving, wont move, kaam nahi, kam nahi, hil nahi, " +
+    "nahi hil*, hila nahi, nahi hila*, harkat nahi, کام نہیں, ہل نہیں, نہیں ہل*, ہلا نہیں, حرکت نہیں",
+);
+const bitten = words(
+  "bit, bite*, bitten, stung, sting*, kaat*, kata, kati, dasa, das liya, dank, کاٹ*, ڈس*, ڈنک",
+);
+const drop = words("fell, fall*, gir*, slipped, گر*");
+const manyCount = words(
+  "8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 25, 30, 40, 50, 60, 100, das, bees, pachas, ten, twenty, thirty, fifty, دس, بیس, پچاس",
+);
+const pillWords = words("goli, tablet*, pill, pills, capsule*, panadol, paracetamol, dawai, dawa, medicine, syrup, گولی, گولیاں, دوا, دوائی, کیپسول, شربت");
+const ate = words(
+  "took, taken, ate, eaten, swallow*, drank, kha, khaa, khali, nigal*, pi, pee, pi li, pee li, کھا, کھالی, نگل*, پی",
+);
 const neck = words("neck, gardan, گردن");
-const stiff = words("stiff*, akar*, akr*, اکڑ*");
+const stiff = words("stiff*, akar*, akr*, nahi mur*, mur nahi*, اکڑ*, نہیں مڑ*, مڑ نہیں*");
 const confused = words(
-  "confus*, delirious, behki, bahki, pehchan nahi, not recognising, not recognizing, بہکی, پہچان نہیں",
+  "confus*, delirious, not making sense, talking nonsense, behki, bahki, ulti seedhi, ulta seedha, ulti sidhi, " +
+    "ajeeb batein, ajeeb baatein, pehchan nahi, not recognising, not recognizing, بہکی, الٹی سیدھی, الٹا سیدھا, پہچان نہیں",
 );
 
 export type Rule = { full: Combo[]; watch: Combo[] };
@@ -40,19 +61,25 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
           "cant breathe, cannot breathe, can not breathe, unable to breathe, not able to breathe, " +
             "not breathing, stopped breathing, difficulty breathing, difficulty in breathing, " +
             "trouble breathing, hard to breathe, struggling to breathe, struggling to breath, " +
-            "cant breath, cannot breath, gasping, choking, choked, suffocat*, " +
+            "cant breath, cannot breath, gasping, choking, choked, choke, suffocat*, struggling for air, fighting for air, " +
+            "turning blue, turned blue, blue lips, lips are blue, hont neel, lips neel, sans nahi ban, sans nahi li*, " +
+            "inhaler not working, pump kaam nahi, inhaler kaam nahi, asthma attack, dama ka attack, ہونٹ نیل*, neel par*, neel ho*, " +
+            "sans nahi aati, sans nahi ati, sans band, dum ghut*, dum ghot*, " +
             "sans nahi aa raha, sans nahi aa rahi, sans nahi a raha, sans nahi a rahi, sans nahi le, " +
-            "dam ghut*, سانس نہیں آ رہا, سانس نہیں آ رہی, سانس نہیں لے, دم گھٹ*",
+            "dam ghut*, نیلا پڑ*, نیلا ہو*, نیلے پڑ*, سانس بند, سانس نہیں آ رہا, سانس نہیں آ رہی, سانس نہیں لے, دم گھٹ*",
         ),
       ),
       within(
         4,
         breath,
         words(
-          "takleef, mushkil, dushwari, ruk*, band, ukhar*, ghut*, " +
-            "تکلیف, مشکل, دشواری, رک*, بند, اکھڑ*, گھٹ*",
+          "takleef, mushkil, dushwari, dikkat, diqqat, diqat, dikat, ruk*, band, ukhar*, ghut*, " +
+            "تکلیف, مشکل, دشواری, دقت, رک*, بند, اکھڑ*, گھٹ*",
         ),
       ),
+      all(words("cant catch, cannot catch, can not catch, can barely, barely, hardly"), words("breath, breathe")),
+      within(4, words("oxygen, saturation, آکسیجن"), words("kam, low, gir*, drop*, کم, گر*")),
+      within(4, words("throat, gala, گلا, گلے, حلق, halaq"), words("stuck, phans*, phas*, atak*, پھنس*, اٹک*")),
     ],
     watch: [
       all(words("short of breath, shortness of breath, breathless*, breathing, wheez*")),
@@ -63,22 +90,26 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
     full: [
       within(5, chest, pain),
       within(5, chest, pressure),
-      all(words("heart pain, heart attack, dil mein dard, dil me dard, دل میں درد, دل کا دورہ, dil ka dora, dil ka daura")),
+      within(4, chest, words("jakr*, jakar*, جکڑ*")),
+      all(words("heart pain, heart attack, dil mein dard, dil me dard, دل میں درد, دل کا دورہ, dil ka dora, dil ka daura, dil ka hamla, dil ka attack, dil ka atak, heart ka attack, heart fail*, dil band ho*")),
     ],
-    watch: [within(5, chest, words("heav*, burning, discomfort, bojh, bhari, jalan, ghutan, بوجھ, بھاری, جلن, گھٹن"))],
+    watch: [within(5, chest, words("heav*, burning, discomfort, bojh, bhari*, bhaari*, bharipan, wazan, jalan, ghutan, chubh*, chubhan, ghabrahat, بوجھ, بھاری*, وزن, جلن, گھٹن, چبھن, گھبراہٹ"))],
   },
   unconscious: {
     full: [
       all(
         words(
           "unconscious*, passed out, fainted, fainting, blacked out, not waking, wont wake, not responding, " +
-            "fits, seizure*, convulsion*, having a fit, had a fit, behosh*, ghashi, ghash, hosh nahi, " +
+            "collapsed, lost consciousness, not opening his eyes, not opening her eyes, not responding, no response, not responding properly, " +
+            "unresponsive, ankhein upar charh*, ankhein oopar charh*, aankhein upar charh*, aankhein oopar charh*, آنکھیں اوپر چڑھ*, jism akar*, body akar*, جسم اکڑ*, " +
+            "jawab nahi de, ankh nahi khol, ankhen nahi khol, ankhein nahi khol, aankhen nahi khol, aankhein nahi khol, جواب نہیں دے, آنکھ نہیں کھول, آنکھیں نہیں کھول, fits, seizure*, convulsion*, having a fit, had a fit, behosh*, be hosh, bay hosh, hosh mein nahi, hosh me nahi, hosh kho*, " +
+            "jhatke lag*, jhatkay lag*, jhatke aa*, jhatkay aa*, ghashi, ghash, hosh nahi, " +
             "jag nahi raha, jag nahi rahi, daura par*, daure par*, mirgi, " +
-            "بے ہوش, بیہوش, بے ہوشی, بیہوشی, غشی, ہوش نہیں, جاگ نہیں, دورہ پڑ*, دورے پڑ*, مرگی, جھٹکے",
+            "بے ہوش, بیہوش, بے ہوشی, بیہوشی, غشی, ہوش نہیں, ہوش میں نہیں, ہوش کھو*, جاگ نہیں, دورہ پڑ*, دورے پڑ*, مرگی, جھٹکے",
         ),
       ),
     ],
-    watch: [all(words("faint, blackout*, black out, آنکھوں کے آگے اندھیرا, ankhon ke agay andhera"))],
+    watch: [all(drop, notMoving), all(words("faint, blackout*, black out, آنکھوں کے آگے اندھیرا, ankhon ke agay andhera"))],
   },
   stroke: {
     full: [
@@ -86,20 +117,30 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words(
           "stroke, paralys*, paralyz*, falij, slurred, slurring, cannot speak, cant speak, unable to speak, " +
             "trouble speaking, lost sight, lost my sight, lost vision, lost my vision, " +
-            "bol nahi pa*, bol nahi sak*, zuban larkhar*, nazar chali gayi, dikhai nahi de raha, " +
+            "bol nahi pa*, bol nahi sak*, baat nahi kar pa*, baat nahi kar sak*, bolna band, zuban band, zuban larkhar*, " +
+            "nazar aana band, nazar ana band, dikhna band, dikhai dena band, andha ho gaya, andhi ho gayi, بات نہیں کر پا*, بولنا بند, زبان بند, نظر آنا بند, دکھائی دینا بند, nazar chali gayi, dikhai nahi de raha, " +
             "فالج, بول نہیں پا*, بول نہیں سک*, زبان لڑکھڑا*, نظر چلی گئی, دکھائی نہیں دے رہا",
         ),
       ),
       within(
         4,
         words("face, mouth, munh, chehra, chehre, منہ, چہرہ, چہرے"),
-        words("droop*, terha, terhi, tera, latak*, ٹیڑھا, ٹیڑھی, لٹک*"),
+        words("droop*, terh*, tedh*, tirch*, tera, latak*, ٹیڑھ*, ترچھ*, لٹک*"),
       ),
       all(sudden, words("weak*, numb*, kamzor*, sun, کمزور*, سن")),
       all(sudden, words("sight, vision, blind*, nazar, نظر, دکھائی")),
+      all(sudden, limb, notMoving),
+      all(sudden, words("cannot lift, cant lift, unable to lift, utha nahi, nahi utha*, nahi uth*, اٹھا نہیں, نہیں اٹھا*, نہیں اٹھ*"), limb),
+      within(5, words("zuban, زبان"), words("lar, larkhar*, larhkhar*, لڑکھڑا*, موٹی")),
+      all(words("munh, face, chehra, منہ, چہرہ"), words("ek taraf, aik taraf, one side, ایک طرف")),
+      within(5, words("aik hissa, ek hissa, adha jism, aadha jism, half of my body, half of his body, half of her body, ایک حصہ, آدھا جسم"), words("weak*, numb*, kamzor*, sun, kaam nahi, کمزور*, سن, کام نہیں")),
       within(5, words("one side, ek taraf, aik taraf, ایک طرف"), words("weak*, numb*, kamzor*, sun, کمزور*, سن")),
     ],
-    watch: [within(4, words("bolne, بولنے"), words("takleef, mushkil, تکلیف, مشکل, دشواری"))],
+    watch: [
+      within(4, words("bolne, بولنے"), words("takleef, mushkil, dikkat, diqqat, تکلیف, مشکل, دشواری, دقت")),
+      within(4, limb, notMoving),
+      all(words("cannot lift, cant lift, unable to lift, utha nahi, nahi utha*, nahi uth*, اٹھا نہیں, نہیں اٹھا*, نہیں اٹھ*"), limb),
+    ],
   },
   bleeding: {
     full: [
@@ -107,16 +148,24 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words(
           "heavy bleeding, bleeding heavily, bleeding a lot, bleeding badly, a lot of blood, lot of bleeding, " +
             "wont stop bleeding, bleeding wont stop, bleeding will not stop, bleeding not stopping, " +
-            "khoon band nahi, bohat khoon, zyada khoon, خون بند نہیں, بہت خون, زیادہ خون, بہت زیادہ خون",
+            "bohat bleeding, zyada bleeding, bleeding bohat, bleeding zyada, bleeding ruk nahi, bleeding nahi ruk*, bleeding band nahi, " +
+            "blood is not stopping, blood not stopping, blood wont stop, khoon beh raha, khoon beh rha, khoon nikal raha, خون بہہ رہا, خون نکل رہا, " +
+            "khoon ruk nahi, khoon nahi ruk*, khoon rukta nahi, khoon ruk hi nahi, khoon band nahi, khoon band hi nahi, bohat khoon, zyada khoon, خون بند نہیں, خون رک نہیں, خون نہیں رک*, خون بند ہی نہیں, بہت بلیڈنگ, زیادہ بلیڈنگ, بہت خون, زیادہ خون, بہت زیادہ خون",
         ),
       ),
+      within(4, words("munh, mouth, منہ"), blood),
       within(5, blood, words("vomit*, cough*, ulti*, khansi, balgham, thook, الٹی*, کھانسی, بلغم, تھوک")),
     ],
     watch: [all(words("blood, bleed*, khoon, خون"))],
   },
   belly: {
     full: [all(belly, severe, pain)],
-    watch: [all(belly, pain, much), all(belly, pain, sudden)],
+    watch: [
+      within(6, belly, words("sakht, pathar, hard, rigid, سخت, پتھر")),
+      all(belly, pain, much),
+      all(belly, pain, sudden),
+      all(belly, pain, words("itna, itni, seedha nahi, seedhi nahi, khara nahi, اتنا, سیدھا نہیں, سیدھی نہیں, کھڑا نہیں")),
+    ],
   },
   feverNeck: {
     full: [all(fever, neck, stiff), all(fever, confused)],
@@ -129,26 +178,38 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words("throat, tongue, mouth, lips, gala, gale, zuban, munh, hont, گلا, گلے, زبان, منہ, ہونٹ"),
         words("swell*, swollen, sooj*, soj*, suj*, سوج*"),
       ),
+      all(
+        words("swell*, swollen, sooj*, soj*, suj*, سوج*"),
+        words("face, chehra, چہرہ, munh, منہ"),
+        words("injection*, teeka, tika, medicine, dawai, dawa, allergy, khane ke baad, انجکشن, ٹیکہ, دوا, دوائی, الرجی"),
+      ),
     ],
     watch: [],
   },
   snakeBite: {
     full: [
       all(words("snakebite*")),
-      all(words("snake*, sanp, سانپ"), words("bit, bite*, bitten, kaat*, kata, kati, dasa, das liya, dank, کاٹ*, ڈس*")),
+      all(words("snake*, sanp, سانپ, cobra*, viper*, naag, kobra, ناگ, scorpion*, bichu, bichhu, bichoo, bichhoo, بچھو"), bitten),
     ],
     watch: [all(words("snake*, sanp, سانپ"))],
   },
   poisoning: {
     full: [
-      all(words("poison*, zeher, zehreela, overdose*, too many tablets, too many pills, too much medicine, زہر*")),
       all(
-        words("tezab, mitti ka tel, kerosene, acid, bleach, phenyl, تیزاب, مٹی کا تیل, فنائل"),
+        words(
+          "marne wali dawa*, marne wali dawai, marne ki dawa*, maarne wali dawa*, maarne wali dawai, مارنے والی دوا*, pesticide*, insecticide*, weedkiller, rat kill*, chuhe mar, chuhay mar, chuha mar, choohe mar, choohay mar, " +
+            "chuhe maar, chuhay maar, choohe maar, choohay maar, kire maar, keere maar, keeray maar, keray maar, kiray maar, " +
+            "gandum ki goli, gandum wali goli, wheat pill*, چوہے مار, کیڑے مار, گندم کی گولی, گندم والی گولی",
+        ),
+      ),
+      all(words("poison*, zeher, zehreel*, overdose*, too many tablets, too many pills, too much medicine, زہر*")),
+      all(
+        words("tezab, mitti ka tel, kerosene, acid, bleach, phenyl, harpic, petrol, diesel, detergent, floor cleaner, تیزاب, مٹی کا تیل, فنائل, ہارپک, پیٹرول"),
         words("pi, pee, drank, drunk, swallow*, پی"),
       ),
       all(
         words("goli, tablet*, pills, dawai, گولی, گولیاں, دوائی, دوائیاں"),
-        words("zyada, bohat sari, too many, زیادہ, بہت ساری"),
+        words("zyada, bohat sari, bohat si, bohat saari, dher sari, poori botal, sari goli, too many, a lot of, زیادہ, بہت ساری, بہت سی, ساری گولیاں, پوری بوتل"),
         words("kha li*, kha lee, kha gaya, kha gayi, nigal*, took, swallow*, کھا لی*, کھا لیں, کھا گیا, کھا گئی, نگل*"),
       ),
       all(
@@ -157,7 +218,13 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words("kha li*, kha gaya, kha gayi, nigal*, swallow*, کھا لی*, کھا گیا, کھا گئی, نگل لی*"),
       ),
     ],
-    watch: [all(words("swallowed, nigal liya, nigal li, نگل لی, نگل لیا"))],
+    watch: [
+      all(manyCount, pillWords, ate),
+      all(words("sheesi, botal, bottle, poora patta, poori strip, شیشی, بوتل, پتا"), pillWords, ate),
+      all(words("gandum, wheat, گندم"), words("goli, tablet*, pills, گولی, گولیاں"), ate),
+      all(childWords, words("washing powder, surf, sabun, battery, cell, coin, sikka, button, magnet, shampoo, perfume, naphthalene, صابن, سرف, سکہ, بیٹری, بٹن"), ate),
+      all(words("swallowed, nigal liya, nigal li, نگل لی, نگل لیا")),
+    ],
   },
   injury: {
     full: [
@@ -165,17 +232,36 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
         words(
           "serious injury, seriously injured, badly injured, badly hurt, head injury, road accident, car accident, " +
             "bike accident, major burn, severe burn*, big burn, badly burnt, badly burned, burnt badly, burned badly, " +
-            "electric shock, broken bone, bone is broken, haddi toot*, sar par chot, sar pe chot, sar mein chot, " +
+            "electric shock, electrocut*, bijli lag*, bijli ka jhatka, bijli ka jhatkay, gunshot*, been shot, was shot, bullet*, stabbed, " +
+            "takkar ho*, takkar mar*, takkar lag*, hit by a car, hit by car, hit by a bike, ٹکر ہو*, ٹکر مار*, ٹکر لگ*, acid on, tezab gir*, acid gir*, tezab phenk*, تیزاب گر*, تیزاب پھینک*, " +
+            "goli lag*, goli mar*, chaku lag*, chaku mar*, chaqu lag*, chaqu mar*, broken bone, bone is broken, haddi toot*, sar par chot, sar pe chot, sar mein chot, " +
             "shadeed chot, gehri chot, bari chot, jal gaya, jal gayi, jal gaye, jhulas*, current lag*, " +
-            "ہڈی ٹوٹ*, سر پر چوٹ, سر میں چوٹ, شدید چوٹ, گہری چوٹ, بڑی چوٹ, جل گیا, جل گئی, جل گئے, جھلس*, کرنٹ لگ*",
+            "ہڈی ٹوٹ*, سر پر چوٹ, سر میں چوٹ, شدید چوٹ, گہری چوٹ, بڑی چوٹ, جل گیا, جل گئی, جل گئے, جھلس*, کرنٹ لگ*, بجلی لگ*, بجلی کا جھٹکا, گولی لگ*, گولی مار*, چاقو لگ*, چاقو مار*",
         ),
       ),
+      within(
+        4,
+        words("roof, balcony, building, height, tree, chat, chhat, balkoni, darakht, unchai, oonchai, چھت, بالکونی, درخت, اونچائی"),
+        words("fell, fall*, gir*, گر*"),
+      ),
+      // head split open, clothes on fire, scalds, cut off finger, bone showing
+      within(3, words("sar, head, سر"), words("phat*, phut*, khul gaya, split, cracked, پھٹ*")),
+      all(words("aag lag*, on fire, caught fire, آگ لگ*")),
+      all(words("ubalta, ubalte, khaulta, khaulte, boiling, hot water, hot oil, garam pani, garam tel, garam chai, گرم پانی, گرم تیل, گرم چائے, ابلتا, کھولتا"), words("gir*, spill*, fell, burn*, par gir*, گر*")),
+      within(4, words("ungli, unglian, finger*, hath, haath, angutha, toe, انگلی, انگوٹھا, ہاتھ"), words("kat gaya, kat gayi, kat gai, kat gaye, cut off, کٹ گ*")),
+      within(5, words("bone*, haddi, ہڈی"), words("sticking, stick*, bahar, showing, visible, باہر")),
+      within(4, words("floor, storey, manzil, manzila, منزل"), drop),
+      within(3, words("hath, haath, bazu, bazoo, tang, taang, paon, arm, leg, ہاتھ, بازو, ٹانگ, پاؤں"), words("toot*, tut*, broken, broke, ٹوٹ*")),
+      within(5, words("acid, tezab, تیزاب"), words("chehra, chehre, face, ankh*, aankh*, gir*, skin, چہر*, آنکھ*, گر*")),
     ],
-    watch: [all(words("accident*, burnt, burned, a burn, hadsa, chot, حادثہ, حادثے, چوٹ"))],
+    watch: [
+      within(4, words("motorcycle, motorbike, bike, seerhi, seerhiyan, seerhiyon, stairs, موٹر سائیکل, بائیک, سیڑھی, سیڑھیوں"), drop),
+      all(words("accident*, burnt, burned, a burn, hadsa, chot, حادثہ, حادثے, چوٹ")),
+    ],
   },
   pregnancy: {
     full: [
-      all(words("labour pain*, labor pain*, in labour, in labor, water broke, waters broke, dard e zeh, درد زہ, پانی کی تھیلی پھٹ*")),
+      all(words("labour pain*, labor pain*, delivery ka dard, delivery pain*, delivery ke dard, delivery shuru, baby is coming, bacha ho raha hai, ڈیلیوری کا درد, in labour, in labor, water broke, waters broke, thaili phat*, theli phat*, thaili phut*, dard e zeh, درد زہ, پانی کی تھیلی پھٹ*, تھیلی پھٹ*")),
       within(
         15,
         pregnant,
@@ -186,6 +272,9 @@ export const signRules: Record<Exclude<SignId, "child">, Rule> = {
       ),
       within(15, pregnant, words("severe headache, bad headache, shadeed sar dard, sar mein shadeed, شدید سر درد, سر میں شدید")),
       within(15, pregnant, belly, severe),
+      within(8, words("baby, bacha, بچہ"), belly, words("hil nahi, nahi hil*, harkat nahi, not moving, ہل نہیں, حرکت نہیں, نہیں ہل*")),
+      within(15, pregnant, words("fits, seizure*, daura*, daure, jhatke, دورہ, دورے, جھٹکے")),
+      within(15, pregnant, words("not moving, stopped moving, no movement, hil nahi, hilna band, harkat nahi, movement nahi, ہل نہیں, حرکت نہیں, ہلنا بند")),
     ],
     watch: [
       within(
@@ -203,15 +292,15 @@ export const childRules = {
   fever,
   full: words(
     "very sleepy, too sleepy, drowsy, hard to wake, not waking, not drinking, not feeding, refusing to drink, " +
-      "refusing feeds, bohat so, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
+      "refusing feeds, doodh chor*, doodh chhor*, دودھ چھوڑ*, ankhein andar dhans*, aankhein andar dhans*, sunken eyes, آنکھیں اندر دھنس*, soya rehta, soyi rehti, sota rehta, soti rehti, jagta nahi, jagti nahi, rota nahi, roti nahi, سویا رہتا, سوئی رہتی, روتا نہیں, will not feed, wont feed, not breastfeeding, floppy, limp, bohat so, bohat neend, uth nahi, jag nahi, doodh nahi pi raha, doodh nahi pi rahi, doodh nahi pee, " +
       "pani nahi pi raha, pani nahi pi rahi, غنودگی, بہت سو, اٹھ نہیں, جاگ نہیں, دودھ نہیں پی, پانی نہیں پی",
   ),
   watch: [
-    all(words("sleepy, not eating, cold to touch, unusually cold, thanda, ٹھنڈا, ٹھنڈی")),
+    all(words("sleepy, sust, susst, dheela, سست, ڈھیلا, not eating, cold to touch, unusually cold, thanda, ٹھنڈا, ٹھنڈی")),
     within(5, words("doodh, دودھ"), words("nahi, نہیں")),
   ] satisfies Combo[],
   coldOrFever: words(
-    "fever*, bukhar, unusually cold, very cold, feels cold, cold to touch, thanda, بخار, ٹھنڈا, ٹھنڈی",
+    "fever*, bukhar, unusually cold, very cold, feels cold, cold to touch, thanda, thandi, thande, بخار, ٹھنڈا, ٹھنڈی",
   ),
   anySickness: words(
     "sick, ill, unwell, not well, fever*, vomit*, cough*, jaundice, yellow, unusually cold, cold to touch, crying, " +
@@ -223,19 +312,49 @@ export const childRules = {
 // Everyday phrases that contain a watched word but are not a sign.
 export const harmless = words(
   "blood pressure, blood test, blood sugar, blood report, blood group, khoon test, khoon ki kami, " +
-    "khoon ka test, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
+    "khoon ka test, baal jal, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
+);
+
+const life = words("zindagi, life, زندگی");
+const taking = words(
+  "dena, dene, de dun, de doon, dedun, dedoon, de du, lena, lene, le lun, le loon, lelun, leloon, le lu, khatam, khatm, " +
+    "دینا, دینے, دے دوں, لینا, لینے, لے لوں, ختم",
 );
 
 export const selfHarm: Combo[] = [
+  // "zindagi se thak gaya", "apni jaan lena", "khud ko khatam".
+  within(5, life, words("khatam, khatm, tang, thak*, nahi chah*, bekar lag*, ختم, تنگ, تھک*, بیزار")),
+  within(3, words("apni jan, apni jaan, meri jan, meri jaan, اپنی جان"), taking),
+  within(4, words("sab, sab kuch, سب, سب کچھ"), words("khatam, ختم"), words("karna chah*, kar dena chah*, kar du, kar dun, kar doon, karne ka dil, کرنا چاہ*, کر دینا چاہ*, کر دوں")),
+  all(words("mere marne, mere mar jane, mere baghair, mere bagair, میرے مرنے, میرے بغیر"), words("sab, log, ghar, family, سب, لوگ, گھر"), words("khush, sukoon, behtar, acha, asani, خوش, سکون, بہتر, آسانی")),
+  all(words("hamesha ke liye, hamesha, forever, ہمیشہ"), words("so jana, so jaon, so jaun, sona, sleep, سو جانا, سو جاؤں, سو جاوں")),
+  all(words("jan dena, jaan dena, jan de, jaan de, جان دینا, جان دے")),
+  within(
+    4,
+    words("khud ko, apne ap ko, apny ap ko, خود کو, اپنے آپ کو"),
+    words("khatam, khatm, mar*, maar*, nuqsan, kaat*, jala*, ختم, مار*, نقصان, کاٹ*, جلا*"),
+  ),
   all(
     words(
       "suicid*, kill myself, killing myself, end my life, ending my life, take my life, taking my life, want to die, " +
         "wanna die, better off dead, hurt myself on purpose, want to hurt myself, harm myself, harming myself, " +
-        "self harm, cutting myself, dont want to live, do not want to live, no reason to live, " +
+        "self harm, cutting myself, dont want to live, do not want to live, no reason to live, no point in living, " +
+        "cut myself, cut my wrist*, cutting my wrist*, burn myself, reason to go on, reason to keep going, cant go on, cannot go on, " +
+        "never born, want to disappear, rather be dead, not want to wake up, dont want to wake up, everyone would be better without me, better without me, " +
+        "khudkhushi, khudkashi, khud khushi, suside, sucide, " +
+        "nahi rehna chah*, rehna nahi chah*, jee nahi sak*, nahi jee sak*, jeena hi nahi, utha le, utha lay, ab bas khatam, jeene se tang, " +
+        "end it all, ending it all, want to be dead, wish i was dead, wish i were dead, dont want to be alive, " +
+        "do not want to be alive, not want to be here anymore, dont want to exist, tired of living, " +
+        "marna hai, mar jaon, mar jaun, mar jaoon, mar jana, mar hi ja*, mout chah*, maut chah*, maut aa ja*, " +
+        "jeene ko dil nahi, jeene ko ji nahi, jeene ka man nahi, jeena nahi, jeene ki khwahish nahi, jee kar kya, " +
         "khudkushi, khud kushi, marna chahta, marna chahti, marna chahte, mar jana chah*, marne ka dil, " +
         "jeene ka dil nahi, jeena nahi chah*, zindagi khatam, zindagi se tang, jan de dun, jan de doon, " +
+        "zinda rehne ka koi, zinda rehne ka kya, zinda rehne ka dil, zinda nahi, zinda rehna nahi, phansi, phanda, nas kaat*, nabz kaat*, kalai kaat*, " +
+        "ending things, end things, end everything, want it to be over, want it all to be over, want it to stop forever, miss me, when i am gone, if i was gone, if i were gone, " +
+        "take my own life, taking my own life, hate my life, hate being alive, marne ka khayal, marne ke khayal, marne ka soch*, marne ki soch*, hamesha ke liye so, hamesha ki neend, " +
+        "زندہ رہنے کا دل, زندہ رہنے کا کوئی, زندہ نہیں رہنا, پھانسی, نس کاٹ*, مرنے کا خیال, مرنے کے خیال, سب ختم کر دوں, ہمیشہ کے لیے سو, " +
         "apni jan le, khud ko nuqsan, ap ko nuqsan, khud ko mar, " +
-        "خودکشی, خود کشی, مرنا چاہت*, مر جانا چاہت*, مرنے کا دل, جینے کا دل نہیں, جینا نہیں چاہت*, " +
+        "موت چاہیے, اٹھا لے, جینا ہی نہیں, نہیں رہنا چاہ*, جی نہیں سک*, تھک گیا ہوں زندگی, جینے کو دل نہیں, جینا نہیں, جینے کی خواہش نہیں, مرنا ہے, مر جاوں, مر جاؤں, مر جانا, موت چاہ*, موت آ جا*, خودکشی, خود کشی, مرنا چاہت*, مر جانا چاہت*, مرنے کا دل, جینے کا دل نہیں, جینا نہیں چاہت*, " +
         "زندگی ختم, زندگی سے تنگ, جان دے دوں, اپنی جان لے, خود کو نقصان, آپ کو نقصان, خود کو مار",
     ),
   ),

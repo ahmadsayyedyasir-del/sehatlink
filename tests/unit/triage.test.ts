@@ -189,6 +189,8 @@ describe("language", () => {
 });
 
 describe("one check", () => {
+  // These tests are about saving and order. The second layer has its own in danger.test.ts.
+  const safety = () => ({ ask: false, support: false });
   const classifier: Classifier = {
     modelVersion: "test-1",
     unclearThreshold: 0.4,
@@ -200,7 +202,7 @@ describe("one check", () => {
     const load = vi.fn(async () => classifier);
     const result = await runCheck(
       { text: "I have a rash", consent: true, ...input },
-      { classifier: load, save },
+      { classifier: load, save, safety },
     );
     return { result, save, load };
   };
@@ -246,6 +248,7 @@ describe("one check", () => {
       { text: "I cannot breathe", consent: true },
       {
         classifier: async () => classifier,
+        safety,
         save: async () => {
           throw new Error("database down");
         },

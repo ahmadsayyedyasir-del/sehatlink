@@ -34,7 +34,13 @@ export function SymptomResult({
     <div role="status">
       <h1 className="text-2xl font-semibold">{unsupported ? t.unsupportedTitle : t.resultTitle}</h1>
       {unsupported && <p className="mt-2">{t.unsupportedText}</p>}
-      {result.kind === "unclear" && <p className="mt-2 font-medium">{t.unclearText}</p>}
+      {result.kind === "unclear" &&
+        (result.specialties.length > 0 ? (
+          <p className="mt-2 font-medium">{t.unclearText}</p>
+        ) : (
+          // The sentence model did not answer.
+          <p className="mt-2 font-medium">{t.errors.failed}</p>
+        ))}
 
       {result.urgency && (
         <p
@@ -69,7 +75,8 @@ export function SymptomResult({
       </ol>
 
       <p className="mt-4 font-medium">{common.guidanceNotice}</p>
-      {!unsupported && <p className="mt-1">{t.worse}</p>}
+      <p className="mt-1">{t.worse}</p>
+      <p className="mt-1">{t.helpLine}</p>
       {result.checkId && <p className="mt-1 text-primary">{t.saved}</p>}
       <NotReviewed />
       <Button variant="secondary" className="mt-4" onClick={onRestart}>

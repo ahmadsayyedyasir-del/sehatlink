@@ -92,3 +92,46 @@ Measured on a production build. One round trip to Supabase is about 0.25 s, and 
 - "Unsupported" is a short word list in `lib/triage/unsupported.ts`.
 - The rate limit of 20 checks in 10 minutes is kept in memory. A restart clears it. It reads `x-forwarded-for`, which a caller can fake when no proxy is in front. It also counts alerts, so its message shows the emergency numbers.
 - The consent box is shown only to a signed-in patient, because nobody else's text can be saved.
+
+## 1 January 2027: second safety layer
+
+The technical lead tested the text rules on 86 new emergency sentences: 29 were missed, and 7 of 10 self-harm sentences. They supplied wider rules and a second layer.
+
+- `lib/triage/danger.ts` scores letter pieces of a sentence. Its weights are in `danger.json`, written by `npm run danger:train`.
+- It can only add a question or the support message.
+- A `yes` to the general question is an alert even if the layer would no longer ask, so an answer is never lost.
+- The support flag is also added to an alert. The alert does not change, and the text is not saved.
+- The emergency and self-harm screens do not carry the two extra result lines: an emergency result shows only the advice and numbers (CLAUDE.md section 8).
+
+### Measured
+
+All sentences in `data/danger_examples.json` are written with AI. Rounds 1 to 3 were used to write the rules, so **only round 4 is a fair estimate**. Nothing is clinically reviewed.
+
+| Round 4 | Rules only | Rules and second layer |
+| --- | --- | --- |
+| Danger sentences caught (alert or question) | 14 of 45 | 40 of 45 |
+| Self-harm sentences caught | 1 of 12 | 7 of 12 |
+| Ordinary sentences interrupted | 1 of 35 | 7 of 35 |
+
+These come from a model trained on rounds 1 to 3. The saved model is also trained on round 4, and has no score of its own.
+
+### Known false alarms
+
+Found by trying sentences, and not changed, because the rules were supplied as tested:
+
+| Sentence | Gives |
+| --- | --- |
+| "I have a rash", "I want a checkup" | support message (second layer) |
+| "mera bacha roti nahi khata" (will not eat bread) | emergency: `roti nahi` is read as "does not cry" |
+| "my son walks with a limp" | emergency |
+| "sar dard se phat raha hai" (splitting headache) | emergency |
+| "subah jism akar jata hai" (morning stiffness) | emergency |
+| "sabzi kaatte hue ungli kat gayi" (small cut) | emergency |
+| "munh mein ek taraf chhala hai" (mouth ulcer) | emergency |
+| "jab wazan utha le to kamar mein dard hota hai" (lifting) | self-harm screen: `utha le` |
+| "meri zindagi mein har waqt thakawat rehti hai" | self-harm screen |
+| "main is ghar mein nahi rehna chahta" | self-harm screen |
+
+## 1 January 2027: migration 0003 (file only, not applied)
+
+A doctor could read intake answers and symptom checks directly with the public key, so no log would be kept. `open_visit_record` returns the record and logs the access, and the two direct read policies are dropped. Visit note policies stay. The technical lead tests the SQL before it is applied. The plan for Steps 4 and 5 is in `docs/steps-4-5-plan.md`.

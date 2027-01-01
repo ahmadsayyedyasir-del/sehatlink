@@ -1,0 +1,125 @@
+// Trains the second safety layer on data/danger_examples.json and data/symptom_examples.json and
+// writes lib/triage/danger.json. It never reads data/symptom_test.csv.
+// Rounds 1 to 3 choose the thresholds, round 4 is the test, then the saved model uses all four.
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dangerVector, pieces, probability, type DangerModel } from "../lib/triage/danger";
+import { screen } from "../lib/triage/emergency";
+import { random } from "../lib/triage/train";
+
+const SIZE = 8192;
+const SEED = 2027;
+const FOLDS = 5;
+const L2 = 0.0005;
+// The largest share of ordinary sentences that may get a question, or a support message.
+const MAX_ASKED = 0.15;
+const MAX_SUPPORT = 0.02;
+
+type Label = "danger" | "self_harm" | "ordinary";
+type Row = { text: string; label: Label; round: number };
+
+function fit(vectors: [number, number][][], targets: boolean[]) {
+  const weights = new Float64Array(SIZE);
+  let bias = 0;
+  const positive = targets.filter(Boolean).length;
+  // Both sides count the same, however many sentences each has.
+  const share = (target: boolean) => 0.5 / (target ? positive : targets.length - positive);
+  for (let step = 0; step < 3000; step++) {
+    const gradient = new Float64Array(SIZE);
+    let biasGradient = 0;
+    vectors.forEach((vector, n) => {
+      const error = (probability(vector, { weights, bias }) - (targets[n] ? 1 : 0)) * share(targets[n]);
+      for (const [place, value] of vector) gradient[place] += error * value;
+      biasGradient += error;
+    });
+    for (let j = 0; j < SIZE; j++) weights[j] -= 3 * (gradient[j] + L2 * weights[j]);
+    bias -= 3 * biasGradient;
+  }
+  return { weights: Array.from(weights), bias };
+}
+
+function train(rows: Row[]) {
+  const seen = new Float64Array(SIZE);
+  for (const row of rows) for (const place of pieces(row.text, SIZE).keys()) seen[place]++;
+  const idf = Array.from(seen, (count) => Math.log((1 + rows.length) / (1 + count)) + 1);
+  const vectors = rows.map((row) => dangerVector(row.text, idf));
+  const danger = rows.map((row, i) => ({ row, i })).filter(({ row }) => row.label !== "self_harm");
+  return {
+    idf,
+    danger: fit(danger.map(({ i }) => vectors[i]), danger.map(({ row }) => row.label === "danger")),
+    selfHarm: fit(vectors, rows.map((row) => row.label === "self_harm")),
+  };
+}
+
+type Scored = Row & { danger: number; selfHarm: number };
+const score = (rows: Row[], model: ReturnType<typeof train>): Scored[] =>
+  rows.map((row) => {
+    const vector = dangerVector(row.text, model.idf);
+    return { ...row, danger: probability(vector, model.danger), selfHarm: probability(vector, model.selfHarm) };
+  });
+
+/** The lowest threshold that stays within the allowed share of ordinary sentences. */
+function threshold(rows: Scored[], key: "danger" | "selfHarm", allowed: number): number {
+  const ordinary = rows.filter((row) => row.label === "ordinary");
+  for (let percent = 5; percent < 95; percent++) {
+    if (ordinary.filter((row) => row[key] >= percent / 100).length / ordinary.length <= allowed) return percent / 100;
+  }
+  return 0.95;
+}
+
+const source = readFileSync("data/danger_examples.json", "utf8");
+const symptoms = readFileSync("data/symptom_examples.json", "utf8");
+const all = JSON.parse(source) as Row[];
+// The specialty sentences count as ordinary, except those the rules already stop.
+const ordinary = (JSON.parse(symptoms) as { text: string }[])
+  .filter((row) => screen(row.text).kind === "clear")
+  .map((row): Row => ({ text: row.text, label: "ordinary", round: 0 }));
+
+const early = [...all.filter((row) => row.round < 4), ...ordinary];
+const next = random(SEED);
+const folds = early.map(() => Math.floor(next() * FOLDS));
+const outOfFold = Array.from({ length: FOLDS }, (_, fold) =>
+  score(early.filter((_, i) => folds[i] === fold), train(early.filter((_, i) => folds[i] !== fold))),
+).flat();
+const dangerThreshold = threshold(outOfFold, "danger", MAX_ASKED);
+const selfHarmThreshold = threshold(outOfFold, "selfHarm", MAX_SUPPORT);
+
+// Round 4 was written after the rules and was not used above.
+const test = score(all.filter((row) => row.round === 4), train(early));
+const caught = (label: Label, rulesOnly: boolean) => {
+  const rows = test.filter((row) => row.label === label);
+  const hits = rows.filter((row) => {
+    const rules = screen(row.text).kind;
+    if (label === "self_harm") return rules === "crisis" || (!rulesOnly && row.selfHarm >= selfHarmThreshold);
+    return rules !== "clear" || (!rulesOnly && (row.danger >= dangerThreshold || row.selfHarm >= selfHarmThreshold));
+  });
+  return { hits: hits.length, total: rows.length };
+};
+const evaluation = Object.fromEntries(
+  (["danger", "self_harm", "ordinary"] as const).map((label) => [
+    label,
+    { total: caught(label, true).total, rulesOnly: caught(label, true).hits, withModel: caught(label, false).hits },
+  ]),
+);
+
+const final = train([...all, ...ordinary]);
+const round = (value: number) => Number(value.toFixed(3));
+const part = (value: { weights: number[]; bias: number }) => ({
+  weights: value.weights.map(round),
+  bias: round(value.bias),
+});
+const body = {
+  size: SIZE,
+  dangerThreshold,
+  selfHarmThreshold,
+  evaluation,
+  idf: final.idf.map(round),
+  danger: part(final.danger),
+  selfHarm: part(final.selfHarm),
+};
+const modelVersion = `danger-${createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 10)}`;
+writeFileSync("lib/triage/danger.json", `${JSON.stringify({ modelVersion, ...body } satisfies DangerModel & { evaluation: unknown })}\n`);
+console.log(`Thresholds: question from ${dangerThreshold}, support message from ${selfHarmThreshold}.`);
+console.log("Round 4, not used for training or thresholds (caught, or for ordinary: interrupted):");
+console.table(evaluation);
+console.log(`Saved lib/triage/danger.json as ${modelVersion}.`);

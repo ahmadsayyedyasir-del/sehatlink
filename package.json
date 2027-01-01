@@ -17,7 +17,8 @@
     "seed": "tsx scripts/seed.ts",
     "model:download": "tsx scripts/model-download.ts",
     "model:train": "tsx scripts/model-train.ts",
-    "model:eval": "tsx scripts/model-eval.ts"
+    "model:eval": "tsx scripts/model-eval.ts",
+    "danger:train": "tsx scripts/danger-train.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.4.0",

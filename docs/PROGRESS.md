@@ -35,3 +35,4 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | `POST /symptom-checks`, rate limit, saving with consent | Verified. Nothing is saved without consent or for self-harm (checked in the database). |
 | Symptom checker page and links | Verified. 209 browser and API checks passed. |
 | Booking, cancelling, roles, sign-out, session refresh after expiry | Verified again after the speed change, 11 checks. |
+| Wider rules and second safety layer | Tested. Round 4: danger 40 of 45, self-harm 7 of 12, ordinary interrupted 7 of 35. Known false alarms are in `docs/DECISIONS.md`. Not clinically reviewed. |

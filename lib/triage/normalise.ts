@@ -31,8 +31,20 @@ sanp: saanp
 zeher: zehar zehr zahar zahr
 munh: moonh muh
 zuban: zaban zubaan zabaan
-gala: galay galey galaa
+gala: gale galay galey galaa
 takleef: taklif takliff
+khatam: khatm khtm
+neend: nind neind
+gardan: gerdan gardun
+sun: sunn sunnn
+hath: haath haat hathh
+tang: taang taangg
+ankh: aankh
+ankhein: aankhein ankhen aankhen ankhain aankhain
+neel: neela neele neelay neeli
+hont: honth hoant
+maut: mout mot
+phans: phas
 achanak: achank achaanak
 zyada: ziada zada zyaada jyada
 goli: golian goliyan goliyaan golion goliyon

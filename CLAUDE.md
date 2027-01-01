@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 7 (1 January 2027)
+File version: 8 (1 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -39,7 +39,7 @@ Ask before adding any dependency that is not in this table, except the official 
 
 **Machine:** Windows 11, Node.js 24, about 8 GB RAM, no GPU, no Docker. Keep memory use low: load the model once, use quantised weights, and do not run extra services. The project lives in `D:\sehatlink`. `D:\node_modules` exists above it, so set the Turbopack root to the project folder.
 
-**Git:** a private GitHub repo shared by two developers. Branches are `main` and `feature/<topic>`. Do not commit or push without approval.
+**Git:** a private GitHub repo shared by two developers. Work happens on `main`. The developer runs every git command; do not run any, and leave work uncommitted.
 
 ## 3. Folder structure
 
@@ -142,7 +142,7 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | `POST /appointments/:id/complete` | Doctor | Mark completed |
 | `PATCH /admin/doctors/:id` | Admin | Approve or reject |
 
-`POST /symptom-checks` takes `{ text, ageYears?, sex?, consent, answer? }` and returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion, followUp }`. `followUp` is `null` or `{ signs }`: one question about a watched word, answered by sending the same request with `answer` (`yes`, `no`, `not_sure`; not sure counts as yes). While it is set, `kind` is `unclear`, `specialties` is empty and nothing is saved. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
+`POST /symptom-checks` takes `{ text, ageYears?, sex?, consent, answer? }` and returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion, followUp, support }`. `support` is true when the second safety layer asks for the self-harm support message; such a text is never saved. An empty `followUp.signs` is the one general safety question (section 8), and `yes` or `not_sure` then gives `emergency` with `matchedRules` `model:danger`. `followUp` is `null` or `{ signs }`: one question about a watched word, answered by sending the same request with `answer` (`yes`, `no`, `not_sure`; not sure counts as yes). While it is set, `kind` is `unclear`, `specialties` is empty and nothing is saved. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
 
 Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not found or not yours, 409 conflict, 429 too many requests, 500 unexpected.
 
@@ -157,6 +157,8 @@ Status codes: 400 invalid input, 401 not signed in, 403 wrong role, 404 not foun
 - Never output a medicine name or a dose.
 - Before typing, the patient sees one screen with a list of danger signs to tick, with "None of these" and "I am not sure". Any tick, or "not sure", gives emergency advice. Nothing from that screen is sent or saved.
 - Text rules are the second layer. The classifier can never cancel an alert.
+- After the rules, a small trained check (`lib/triage/danger.ts`) catches wording the rules miss. It can only add caution: if the rules are clear it may ask one general question (right now, severe, sudden or getting worse?), and it may add the self-harm support message. It never removes an alert, never asks a second question, and works without the sentence model.
+- Every suggestion, unclear and unsupported result also says to call 1122 if it gets worse, and that help is available for thoughts of self-harm.
 - Show "not clinically reviewed" until a doctor signs the rules.
 
 ## 9. Security requirements

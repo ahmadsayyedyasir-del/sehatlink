@@ -47,7 +47,8 @@ Only `text` is required. `ageYears` is 0 to 120, `sex` is `female` or `male`, `c
     "specialties": [{ "id": "dermatology", "confidence": 0.9, "icd10Chapter": "L00-L99" }],
     "checkId": null,
     "modelVersion": "logreg-0000000000",
-    "followUp": null
+    "followUp": null,
+    "support": false
   }
 }
 ```
@@ -62,7 +63,11 @@ Only `text` is required. `ageYears` is 0 to 120, `sex` is `female` or `male`, `c
 
 When a watched word appears without a full match, `followUp` is `{ "signs": ["chest"] }`, `kind` is `unclear`, `specialties` is empty and nothing is saved. Send the same body again with `answer`.
 
-`checkId` is set only when the caller is a signed-in patient, `consent` is true, the kind is not `crisis` and no follow-up is open. `sex` is used for ordering and is not stored.
+`followUp: { "signs": [] }` is the general safety question: is this happening right now, or is it severe, sudden or getting worse quickly? `yes` or `not_sure` answers `emergency` with `matchedRules: ["model:danger"]`; `no` gives the normal result. There is never a second question.
+
+`support: true` means: show the self-harm support message above the result. It can come with any kind except `crisis`, and the text is then never saved. If the sentence model fails while it is true, the answer is `unclear` with no specialties.
+
+`checkId` is set only when the caller is a signed-in patient, `consent` is true, the kind is not `crisis`, `support` is false and no follow-up is open. `sex` is used for ordering and is not stored.
 
 `urgency` is `emergency`, `soon`, `routine` or `null`. It is `soon` when the follow-up question was asked, when the age is under 5 or 65 and over, or when the text has: fever, vomiting or loose motions; a strong, sudden or worsening complaint; pain called "very" bad; a fall or twist; blood, a lump, yellowness, weight loss or a mole; or pregnancy. Everything else is `routine`. These rules are not clinically reviewed.
 

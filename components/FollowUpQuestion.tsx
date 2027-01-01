@@ -23,12 +23,18 @@ export function FollowUpQuestion({
   return (
     <Card>
       <h1 className="text-2xl font-semibold">{t.followUpTitle}</h1>
-      <p className="mt-2">{t.followUpText}</p>
-      <ul className="mt-2 list-disc ps-6 font-medium">
-        {signs.map((id) => (
-          <li key={id}>{t.signs[id]}</li>
-        ))}
-      </ul>
+      {signs.length === 0 ? (
+        <p className="mt-2 font-medium">{t.generalQuestion}</p>
+      ) : (
+        <>
+          <p className="mt-2">{t.followUpText}</p>
+          <ul className="mt-2 list-disc ps-6 font-medium">
+            {signs.map((id) => (
+              <li key={id}>{t.signs[id]}</li>
+            ))}
+          </ul>
+        </>
+      )}
       {failure && (
         <div className="mt-4">
           <Alert>{t.errors[failure]}</Alert>

@@ -45,6 +45,8 @@ const units = [
 // "3 weeks old" or "teen hafte ka". "do din ka bukhar" is a length of illness, not an age.
 const oldWords = words("old");
 const ofWords = words("ka, ki, کا, کی");
+// "1 mahine ke bachay ko" is an age only when a child follows; "teen din ke baad" is not.
+const ofBeforeChild = words("ke, kay, کے");
 const illnessWords = words("bukhar, khansi, ulti, dard, masla, بخار, کھانسی, الٹی, درد, مسئلہ");
 
 /** The youngest age in days written in the text, or undefined. */
@@ -56,12 +58,18 @@ function ageInDays(tokens: string[]): number | undefined {
     if (count === undefined) return;
     const unit = units.find((value) => is(i + 1, value.group));
     if (!unit) return;
-    if (is(i + 2, oldWords) || (is(i + 2, ofWords) && !is(i + 3, illnessWords))) ages.push(count * unit.days);
+    if (
+      is(i + 2, oldWords) ||
+      (is(i + 2, ofWords) && !is(i + 3, illnessWords)) ||
+      (is(i + 2, ofBeforeChild) && is(i + 3, childRules.childWords))
+    ) {
+      ages.push(count * unit.days);
+    }
   });
   return ages.length > 0 ? Math.min(...ages) : undefined;
 }
 
-const newbornWords: Combo = all(words("newborn*, new born, nomolood, نومولود, pehle hafte, پہلے ہفتے"));
+const newbornWords: Combo = all(words("newborn*, new born, nomolood, navjaat, nozaida, nozaeda, نومولود, نوزائیدہ, نوزایدہ, pehle hafte, پہلے ہفتے"));
 
 function childSign(tokens: string[], ageYears: number | undefined): "full" | "watch" | undefined {
   const days = ageInDays(tokens);
