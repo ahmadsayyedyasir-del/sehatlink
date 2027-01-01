@@ -13,7 +13,8 @@
     "lint": "eslint --max-warnings=0",
     "test": "vitest run",
     "check:env": "tsx scripts/check-env.ts",
-    "test:db": "vitest run --config vitest.db.config.mts"
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
