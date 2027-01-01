@@ -39,6 +39,7 @@ const en = {
     TIME_OVERLAP: "You already have a visit at this time.",
     SLOT_IN_PAST: "This time has passed. Please choose another one.",
     NOT_CANCELLABLE: "This visit can no longer be cancelled.",
+    TOO_MANY_REQUESTS: "Too many requests. Please try again in a few minutes.",
     UNEXPECTED: "That did not work. Please try again.",
   },
 };
@@ -84,6 +85,7 @@ const ur: typeof en = {
     TIME_OVERLAP: "اس وقت آپ کی ایک ملاقات پہلے سے موجود ہے۔",
     SLOT_IN_PAST: "یہ وقت گزر چکا ہے۔ کوئی اور وقت منتخب کریں۔",
     NOT_CANCELLABLE: "یہ ملاقات اب منسوخ نہیں ہو سکتی۔",
+    TOO_MANY_REQUESTS: "بہت زیادہ درخواستیں۔ چند منٹ بعد دوبارہ کوشش کریں۔",
     UNEXPECTED: "یہ کام نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
   },
 };

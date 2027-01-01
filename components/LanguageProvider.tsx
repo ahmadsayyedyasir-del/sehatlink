@@ -13,3 +13,7 @@ export function LanguageProvider({ language, children }: { language: Language; c
 export function useDictionary() {
   return dictionaries[useContext(LanguageContext)];
 }
+
+export function useLanguage() {
+  return useContext(LanguageContext);
+}

@@ -8,6 +8,7 @@ export const errorStatus = {
   TIME_OVERLAP: 409,
   SLOT_IN_PAST: 409,
   NOT_CANCELLABLE: 409,
+  TOO_MANY_REQUESTS: 429,
   UNEXPECTED: 500,
 } as const;
 

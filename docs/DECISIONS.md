@@ -78,3 +78,17 @@ Measured on a production build. One round trip to Supabase is about 0.25 s, and 
 | `/doctors` | 0.75 to 1.2 s | 0.35 to 1.0 s |
 | `/patient/appointments` | 1.0 to 1.2 s | 0.5 to 1.2 s |
 | `/doctors` after 15 s idle | 2.2 to 4.7 s | 0.8 to 1.9 s (one run with bad network: 8 to 10 s) |
+
+## 1 January 2027: symptom checker
+
+- The tick list runs in the browser. Nothing from it is sent or saved.
+- The text rules are word lists with a distance limit, in `lib/triage/rules.ts`. They do not look for negations, so "no chest pain" still alerts.
+- Exertional complaints (breathless on stairs, heaviness or burning in the chest) ask the follow-up question instead of alerting. 16 of the 300 training sentences do so, and none alerts.
+- Self-harm is checked before every other rule, and its message replaces the emergency one.
+- The emergency answer does not depend on the model or the database. The model is loaded only for a text that passes the rules.
+- `kind` is `unclear` while a follow-up question is open.
+- The ICD-10 chapter is fixed for each specialty: the most common body-system chapter in its training sentences, and R00-R99 for General Physician and Pediatrics. A per-sentence guess could show a patient "Neoplasms".
+- `sex` male removes Gynecology from the suggestions. It is not stored, because `symptom_checks` has no column for it.
+- "Unsupported" is a short word list in `lib/triage/unsupported.ts`.
+- The rate limit of 20 checks in 10 minutes is kept in memory. A restart clears it. It reads `x-forwarded-for`, which a caller can fake when no proxy is in front. It also counts alerts, so its message shows the emergency numbers.
+- The consent box is shown only to a signed-in patient, because nobody else's text can be saved.

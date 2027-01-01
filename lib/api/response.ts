@@ -9,6 +9,7 @@ const messages: Record<ErrorCode, string> = {
   TIME_OVERLAP: "You already have a visit at this time.",
   SLOT_IN_PAST: "This time has passed.",
   NOT_CANCELLABLE: "This visit can no longer be cancelled.",
+  TOO_MANY_REQUESTS: "Too many requests. Try again in a few minutes.",
   UNEXPECTED: "Something went wrong.",
 };
 

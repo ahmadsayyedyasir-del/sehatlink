@@ -22,3 +22,16 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Booking with confirmation, return after sign-in, two patients on one slot | Verified. |
 | Patient page and appointments with cancel | Verified. |
 | Doctor's own screens | Planned |
+
+## Step 3 of 6: emergency check and symptom checker
+
+| Part | Status |
+| --- | --- |
+| Speed: fewer sequential calls on signed-in requests | Verified on a production build. Times are in `docs/DECISIONS.md`. |
+| Danger-sign screen, emergency and self-harm screens | Verified in both languages at 360 px and 1280 px. |
+| Text rules in Urdu, Roman Urdu and English, follow-up question | Tested with invented sentences. Not clinically reviewed, and not tried with words from real people. |
+| Model download, training, evaluation | Verified. Folds: 160 of 300 first suggestion correct, Roman Urdu 30 of 100. |
+| Score on sentences from real people | Not available: `data/symptom_test.csv` is empty. |
+| `POST /symptom-checks`, rate limit, saving with consent | Verified. Nothing is saved without consent or for self-harm (checked in the database). |
+| Symptom checker page and links | Verified. 209 browser and API checks passed. |
+| Booking, cancelling, roles, sign-out, session refresh after expiry | Verified again after the speed change, 11 checks. |
