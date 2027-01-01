@@ -6,7 +6,7 @@ import { direction } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", adjustFontFallback: false });
 const nastaliq = Noto_Nastaliq_Urdu({ subsets: ["arabic"], variable: "--font-nastaliq" });
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,0 +1,35 @@
+import { errorStatus, type ErrorCode } from "./errors";
+
+const messages: Record<ErrorCode, string> = {
+  INVALID_INPUT: "The request is not valid.",
+  NOT_SIGNED_IN: "Sign in first.",
+  WRONG_ROLE: "Your account cannot do this.",
+  NOT_FOUND: "Not found.",
+  SLOT_TAKEN: "This time has just been booked.",
+  TIME_OVERLAP: "You already have a visit at this time.",
+  SLOT_IN_PAST: "This time has passed.",
+  NOT_CANCELLABLE: "This visit can no longer be cancelled.",
+  UNEXPECTED: "Something went wrong.",
+};
+
+export const ok = (data: unknown, status = 200) => Response.json({ data }, { status });
+
+export const fail = (code: ErrorCode) =>
+  Response.json({ error: { code, message: messages[code] } }, { status: errorStatus[code] });
+
+/** No database text or stack trace reaches the caller. */
+export async function handle(run: () => Promise<Response>): Promise<Response> {
+  try {
+    return await run();
+  } catch {
+    return fail("UNEXPECTED");
+  }
+}
+
+export async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return undefined;
+  }
+}
