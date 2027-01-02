@@ -103,3 +103,12 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Doctor page after moving the time grid out | Verified: same HTML as before, and booking works. |
 | Unit tests | Verified: 1092 of 1092. |
 | `npm run test:db` | Verified: 43 of 43. Row counts the same before and after. |
+
+## 2 January 2027: Step 9, automatic checks, API file, coverage
+
+| Part | Status |
+| --- | --- |
+| GitHub Actions workflow | Implemented. Not run on GitHub. Its five commands passed in a clean copy on Windows without `.env.local`. |
+| `docs/openapi.json` and its test | Tested: paths, methods and error codes match the routes. |
+| `npm run test:coverage` | Verified. `lib/` lines 68.3 percent, below the 80 percent of the proposal. |
+| Unit tests | Verified: 1096 of 1096. |

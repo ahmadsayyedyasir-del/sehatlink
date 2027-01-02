@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 12 (2 January 2027)
+File version: 13 (2 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -31,7 +31,8 @@ It suggests a **medical specialty and an urgency level**. It never gives a diagn
 | Database and sign-in | Supabase free plan: PostgreSQL, Auth, Row Level Security | Free; no local database to install |
 | Validation | Zod | One schema for server checks and types |
 | Symptom model | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` through `@huggingface/transformers`, plus our own small classifier, which reads the sentence vector and letter pieces | Pretrained, free, runs on a CPU, no GPU |
-| Tests | Vitest | Fast, simple |
+| Tests | Vitest, with `@vitest/coverage-v8` for coverage | Fast, simple |
+| Automatic checks | GitHub Actions (`.github/workflows/ci.yml`): typecheck, lint, unit tests and build, without secrets | Every push to `main` and every pull request |
 
 Do not add: Redis, WebSockets, microservices, a Python service, a paid API, a payment gateway, or any external LLM API. Patient text must never leave our own server and database.
 
@@ -69,7 +70,8 @@ data/                  symptom_examples.json and danger_examples.json (training)
 scripts/               seed, model download, train, evaluate
 supabase/migrations/   numbered SQL files
 tests/                 unit and database tests
-docs/                  project documentation
+docs/                  project documentation, with openapi.json (the API description)
+.github/workflows/     the automatic checks
 ```
 
 ## 4. Coding standards
@@ -201,6 +203,7 @@ npm run dev              # start on http://localhost:3000
 npm run typecheck        # TypeScript check
 npm run lint
 npm test                 # unit tests
+npm run test:coverage    # unit tests with coverage of lib/, report in coverage/
 npm run test:db          # booking and access tests against the Supabase project
 npm run seed             # demo specialties, clinics, doctors, slots, users
 npm run model:download   # fetch the language model once, then it works offline
@@ -242,7 +245,7 @@ TASK REPORT
 
 ## 13. Scope for Monday 4 January 2027
 
-**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, ratings (stars only, after a completed visit), changing the time of a visit, reminders shown inside the app (a coming visit and a follow-up date), a health record page with completed visits and saved symptom checks, every one of these screens in Urdu and English.
+**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, ratings (stars only, after a completed visit), changing the time of a visit, reminders shown inside the app (a coming visit and a follow-up date), a health record page with completed visits and saved symptom checks, automatic checks on GitHub, an OpenAPI file for the API, a coverage measurement of `lib/`, every one of these screens in Urdu and English.
 
 No new features after Sunday 3 January, 2 pm.
 

@@ -298,3 +298,43 @@ One holdout sentence says only that an arm "was broken" and no longer straighten
 - A follow-up reminder ends when there is a later booked or completed visit with the same doctor. A visit with another doctor of the same specialty does not end it.
 - The health record shows a saved check's specialties, not its urgency.
 - `/patient/reschedule` and `/patient/history` use the app's shared loading and error screens.
+
+## 2 January 2027: automatic checks, API file, coverage
+
+### GitHub Actions
+
+- Node.js 24, as on the developers' machine. No secrets and no placeholder values: typecheck, lint, the unit tests and the build all passed in a copy of the project without `.env.local`.
+- `ONNXRUNTIME_NODE_INSTALL=skip` stops `onnxruntime-node` from downloading the CUDA files that it fetches by default on Linux x64.
+- The workflow was rehearsed on Windows only. It has not run on GitHub.
+
+### API description
+
+- `docs/openapi.json` is OpenAPI 3.0.3. The unit test compares paths, methods, error codes and their statuses. It does not compare parameters, bodies or answer fields, and no OpenAPI validator was run.
+- `DATABASE_UNAVAILABLE` is the one code outside `lib/api/errors.ts`. The developer chose to name it as the exception for `GET /health` and not to change the app.
+
+### Coverage
+
+- Unit tests, all of `lib/` (73 files), no threshold. The proposal asked for 80 percent. Lines are at 68.3, below it.
+
+| Folder | Files | Lines % | Branches % | Functions % |
+| --- | --- | --- | --- | --- |
+| `lib/` as a whole | 73 | 68.3 (556/814) | 63.6 | 70.5 |
+| `lib/*.ts` | 2 | 65.2 | 83.3 | 60.0 |
+| `lib/admin` | 1 | 0.0 | 0.0 | 0.0 |
+| `lib/api` | 4 | 45.5 | 55.6 | 45.5 |
+| `lib/auth` | 3 | 13.5 | 23.5 | 18.2 |
+| `lib/booking` | 4 | 34.4 | 35.7 | 56.3 |
+| `lib/doctors` | 2 | 7.3 | 0.0 | 0.0 |
+| `lib/history` | 2 | 33.3 | 14.3 | 58.3 |
+| `lib/i18n` | 15 | 85.7 | 88.9 | 50.0 |
+| `lib/intake` | 4 | 47.8 | 38.6 | 66.7 |
+| `lib/ranking` | 3 | 100.0 | 93.3 | 100.0 |
+| `lib/supabase` | 4 | 51.7 | 69.6 | 44.4 |
+| `lib/triage` | 19 | 91.7 | 95.0 | 91.8 |
+| `lib/validation` | 6 | 95.1 | 100.0 | 100.0 |
+| `lib/visits` | 4 | 45.8 | 46.3 | 38.5 |
+
+- What the unit tests miss is mostly the code that talks to the database, the session or the model: `admin/doctors`, `auth/`, `booking/appointments` and `checks`, `doctors/queries`, `history/checks`, `intake/visits`, `visits/doctor`, `notes` and `ratings`, `api/response` and `client`, the Supabase clients, `health.ts`, and `triage/embed`, `model`, `held-storage` and `save`.
+- `npm run test:db` does not run that code either. It tests the database's own rules and functions, which those files call.
+- The TypeScript of those files is exercised only by browser checks. Their scripts are not in the repository, so nothing repeats them automatically. Sign-up (`lib/auth/actions.ts`) and the language switch (`lib/i18n/actions.ts`) were not part of the latest full journey.
+- `coverage/**` is ignored by ESLint, because the HTML report holds scripts.

@@ -2,6 +2,8 @@
 
 Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 
+The same routes as an OpenAPI 3.0 file: [openapi.json](openapi.json). `tests/unit/openapi.test.ts` fails when a route method or an error code there differs from the code. Parameters and answer fields are not compared, so change both files with the route.
+
 - Success: `{ "data": ... }`
 - Failure: `{ "error": { "code": "SLOT_TAKEN", "message": "..." } }`
 - Signed-in routes use the session cookie that sign-in sets.
