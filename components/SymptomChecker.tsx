@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { postJson } from "@/lib/api/client";
 import type { CheckInput, CheckResult } from "@/lib/triage/check";
 import type { FollowUpAnswer } from "@/lib/triage/emergency";
 import { holdable, parseHeld } from "@/lib/triage/held";
 import { dropHeldCheck, heldRaw, holdCheck } from "@/lib/triage/held-storage";
+import { CautionQuestion } from "./CautionQuestion";
 import { DangerSigns } from "./DangerSigns";
 import { EmergencyAdvice } from "./EmergencyAdvice";
 import { FollowUpQuestion } from "./FollowUpQuestion";
@@ -38,10 +39,19 @@ export function SymptomChecker({
   const [result, setResult] = useState<CheckResult>();
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState(false);
+  // The result whose question was answered "no". A new result asks again.
+  const [answeredNo, setAnsweredNo] = useState<CheckResult>();
+  const resultRef = useRef<HTMLDivElement>(null);
   const raw = useSyncExternalStore(noChanges, heldRaw, () => null);
   const [discarded, setDiscarded] = useState(false);
   // heldRaw has already applied the time limit.
   const held = canSave && !discarded ? parseHeld(raw) : null;
+
+  function dismissQuestion() {
+    setAnsweredNo(result);
+    // The buttons are gone, so the keyboard continues from the result.
+    resultRef.current?.focus();
+  }
 
   function discard() {
     dropHeldCheck();
@@ -98,12 +108,19 @@ export function SymptomChecker({
         ) : result.followUp ? (
           <FollowUpQuestion signs={result.followUp.signs} busy={busy} failure={failure} onAnswer={send} />
         ) : (
-          <SymptomResult
-            result={result}
-            specialties={specialties}
-            onRestart={restart}
-            offerSignIn={!signedIn && holdable(result)}
-          />
+          <>
+            {result.caution && answeredNo !== result && (
+              <CautionQuestion busy={busy} failure={failure} onAnswer={send} onNo={dismissQuestion} />
+            )}
+            <div ref={resultRef} tabIndex={-1}>
+              <SymptomResult
+                result={result}
+                specialties={specialties}
+                onRestart={restart}
+                offerSignIn={!signedIn && holdable(result)}
+              />
+            </div>
+          </>
         )}
       </>
     );

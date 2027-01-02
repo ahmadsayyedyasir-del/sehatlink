@@ -1,7 +1,7 @@
 // The second safety layer, after the tick list. Pure: no database and no network.
 import { matches, matchesAny, positions, words, all, type Combo } from "./match";
 import { tokenise } from "./normalise";
-import { childRules, harmless, selfHarm, signRules } from "./rules";
+import { childRules, harmless, lostVoice, oldBreak, selfHarm, signRules } from "./rules";
 import { signIds, type SignId } from "./signs";
 
 export type FollowUpAnswer = "yes" | "no" | "not_sure";
@@ -15,7 +15,13 @@ export type Screening =
 /** Blanks out the harmless phrases, so the other words keep their places. */
 function withoutHarmless(tokens: string[]): string[] {
   const result = [...tokens];
-  for (const phrase of harmless) {
+  // Some words are harmless only beside another one.
+  const has = (group: Parameters<typeof positions>[1]) => positions(tokens, group).length > 0;
+  const phrases = [
+    ...(has(lostVoice.when) ? lostVoice.ignore : []),
+    ...(has(oldBreak.when) && !has(oldBreak.unless) ? oldBreak.ignore : []),
+  ];
+  for (const phrase of [...harmless, ...phrases]) {
     for (const start of positions(tokens, [phrase])) {
       for (let i = 0; i < phrase.length; i++) result[start + i] = "_";
     }

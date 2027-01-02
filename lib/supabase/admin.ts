@@ -3,9 +3,13 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { publicSupabaseEnv } from "./env";
+import { limitedFetch } from "./fetch";
 
 export function createAdminClient() {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!key) throw new Error("Supabase settings are missing in .env.local");
-  return createClient(publicSupabaseEnv().url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(publicSupabaseEnv().url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: limitedFetch },
+  });
 }

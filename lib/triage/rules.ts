@@ -323,6 +323,34 @@ export const harmless = words(
     "خون کا گروپ, خون کی رپورٹ, خون کی کمی, خون کا ٹیسٹ, خون ٹیسٹ",
 );
 
+// "gala beth gaya, bol nahi pa raha" is a lost voice. The other signs of a stroke still count.
+export const lostVoice = {
+  when: words("gala beth*, gala baith*, awaz beth*, awaz baith*, hoarse, lost my voice, گلا بیٹھ*, آواز بیٹھ*"),
+  ignore: words(
+    "bol nahi pa, bol nahi pa raha, bol nahi pa rahi, bol nahi pata, bol nahi pati, bol nahi sakta, bol nahi sakti, bol nahi sak raha, bol nahi sak rahi, " +
+      "baat nahi kar pa raha, baat nahi kar pa rahi, baat nahi kar sakta, baat nahi kar sakti, cannot speak, cant speak, " +
+      "بول نہیں پا رہا, بول نہیں پا رہی, بول نہیں سکتا, بول نہیں سکتی, بات نہیں کر پا رہا, بات نہیں کر پا رہی",
+  ),
+};
+
+// "pichle saal haddi tooti thi" is an old break. Without a word that says so, or with a word for
+// today or yesterday beside it, a break is an alert: a needless alert is the safer mistake.
+export const oldBreak = {
+  when: words(
+    "pichle saal, pichlay saal, saal pehle, saal pehlay, saal purani, saal purana, pichle mahine, pichlay mahine, mahine pehle, mahine pehlay, bachpan, " +
+      "last year, years ago, year ago, years back, last month, months ago, months back, in childhood, " +
+      "پچھلے سال, سال پہلے, پچھلے مہینے, مہینے پہلے, بچپن",
+  ),
+  unless: words(
+    "aaj, abhi, kal, today, yesterday, tonight, last night, this morning, just now, " +
+      "آج, ابھی, کل",
+  ),
+  ignore: words(
+    "tooti thi, toot gayi thi, toot gai thi, tuti thi, tut gayi thi, tut gai thi, toota tha, toot gaya tha, tut gaya tha, broke, was broken, " +
+      "ٹوٹی تھی, ٹوٹ گئی تھی, ٹوٹا تھا, ٹوٹ گیا تھا",
+  ),
+};
+
 const life = words("zindagi, life, زندگی");
 const taking = words(
   "dena, dene, de dun, de doon, dedun, dedoon, de du, lena, lene, le lun, le loon, lelun, leloon, le lu, khatam, khatm, " +

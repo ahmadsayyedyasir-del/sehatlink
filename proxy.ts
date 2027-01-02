@@ -3,12 +3,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
+import { limitedFetch } from "@/lib/supabase/fetch";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = publicSupabaseEnv();
 
   const supabase = createServerClient(url, key, {
+    global: { fetch: limitedFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {

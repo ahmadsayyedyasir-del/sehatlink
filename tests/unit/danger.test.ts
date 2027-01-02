@@ -26,8 +26,8 @@ const classifier: Classifier = {
   score: async () => [{ id: "dermatology", confidence: 0.9 }],
 };
 
-const asks: Safety = () => ({ ask: true, support: false });
-const supports: Safety = () => ({ ask: false, support: true });
+const asks: Safety = () => ({ ask: true, caution: false, support: false });
+const supports: Safety = () => ({ ask: false, caution: false, support: true });
 
 async function run(input: Partial<CheckInput>, safety: Safety | undefined, broken = false) {
   const save = vi.fn(async () => "saved-id");
@@ -53,7 +53,7 @@ describe("the general question", () => {
   });
 
   it("keeps a yes even if the second layer no longer worries", async () => {
-    const { result } = await run({ answer: "yes" }, () => ({ ask: false, support: false }));
+    const { result } = await run({ answer: "yes" }, () => ({ ask: false, caution: false, support: false }));
     expect(result.kind).toBe("emergency");
   });
 
@@ -85,6 +85,31 @@ describe("the general question", () => {
   });
 });
 
+const cautions: Safety = () => ({ ask: false, caution: true, support: false });
+
+describe("the question above the result", () => {
+  it("comes with the result, which is saved as usual", async () => {
+    const { result } = await run({}, cautions);
+    expect(result).toMatchObject({ kind: "suggestion", caution: true, followUp: null, checkId: "saved-id" });
+  });
+
+  it.each(["yes", "not_sure"] as const)("gives an alert for %s", async (answer) => {
+    const { result } = await run({ answer }, cautions);
+    expect(result).toMatchObject({ kind: "emergency", matchedRules: ["model:danger"], caution: false });
+  });
+
+  it("is not shown again after an answer, or beside an alert or another question", async () => {
+    expect((await run({ answer: "no" }, cautions)).result).toMatchObject({ kind: "suggestion", caution: false });
+    expect((await run({ text: "I cannot breathe" }, cautions)).result.caution).toBe(false);
+    expect((await run({ text: "I want to die" }, cautions)).result.caution).toBe(false);
+    expect((await run({ text: "seene mein jalan hai" }, cautions)).result.caution).toBe(false);
+  });
+
+  it("is still shown when the sentence model fails", async () => {
+    expect((await run({}, cautions, true)).result).toMatchObject({ kind: "unclear", caution: true, specialties: [] });
+  });
+});
+
 describe("the support flag", () => {
   it.each([
     ["a normal result", "I have a rash", "suggestion"],
@@ -104,7 +129,7 @@ describe("the support flag", () => {
   });
 
   it("does not hide a model failure otherwise", async () => {
-    await expect(run({}, () => ({ ask: false, support: false }), true)).rejects.toThrow("no model");
+    await expect(run({}, () => ({ ask: false, caution: false, support: false }), true)).rejects.toThrow("no model");
   });
 });
 

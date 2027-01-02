@@ -15,7 +15,7 @@ describe("everyday sentences", () => {
   });
 
   it("asks the safety question for few of them", () => {
-    const asked = everyday.filter((text) => screen(text).kind === "followUp" || dangerCheck(text, model).ask);
+    const asked = everyday.filter((text) => screen(text).kind === "followUp" || dangerCheck(text, model).ask || dangerCheck(text, model).caution);
     expect(asked.length / everyday.length).toBeLessThanOrEqual(0.1);
   });
 });
@@ -32,6 +32,19 @@ describe("sentences that look alike", () => {
     "munh ek taraf ho gaya hai",
     "ungli kat kar alag ho gayi",
     "machine mein ungli kat gayi",
+    "achanak bol nahi pa raha",
+    "gala beth gaya hai aur munh terha ho gaya hai",
+    "haddi toot gayi hai girne se",
+    "my arm broke last night",
+    "i think my leg broke last night and it hurts badly",
+    "my 10 year old boy broke his arm",
+    "kal raat bazu ki haddi toot gayi thi bohat dard hai",
+    "mera beta 10 saal ka hai us ki tang toot gayi thi kal",
+    "kal haddi toot gayi thi ab bohat dard hai",
+    "کل بازو کی ہڈی ٹوٹ گئی تھی اب بہت درد ہے",
+    "my arm broke this morning and last year i broke my leg",
+    // Nothing says that this break is old, so the alert is the safer mistake.
+    "بازو کی ہڈی ٹوٹی تھی اب ہاتھ پورا نہیں کھلتا",
   ])("is an emergency: %s", (text) => {
     expect(screen(text).kind).toBe("emergency");
   });
@@ -46,6 +59,12 @@ describe("sentences that look alike", () => {
     "my son walks with a limp",
     "subah jism akar jata hai",
     "munh mein ek taraf chhala hai",
+    "gala beth gaya bol nahi pa raha thand ki wajah se",
+    "آواز بیٹھ گئی ہے بول نہیں پا رہا",
+    "pichle saal bazu ki haddi tooti thi ab haath poora nahi khulta",
+    "i broke my wrist last year and it still aches",
+    "my ankle broke two years ago, stiff in the morning",
+    "پچھلے سال بازو کی ہڈی ٹوٹی تھی اب ہاتھ پورا نہیں کھلتا",
   ])("gives no alert: %s", (text) => {
     expect(screen(text).kind).toBe("clear");
   });

@@ -1,5 +1,6 @@
 // Times are stored in UTC and shown in Pakistan time.
 import type { Language } from "@/lib/i18n";
+import { urduDayPart } from "./i18n/day-parts";
 
 // Pakistan has no daylight saving time, so the offset is fixed.
 export const KARACHI_OFFSET_MS = 5 * 60 * 60_000;
@@ -34,6 +35,13 @@ export const formatFullDate = (time: string, language: Language) =>
 export const formatShortDate = (time: string, language: Language) =>
   format(language, { weekday: "short", day: "numeric", month: "short" }, time);
 
-// The marks keep "10:30 AM" in that order inside a right-to-left line.
-export const formatTime = (time: string, language: Language) =>
-  `\u2066${format(language, { hour: "numeric", minute: "2-digit" }, time)}\u2069`;
+// The marks keep the two parts of a time in their order inside a line of either direction.
+export function formatTime(time: string, language: Language): string {
+  if (language !== "ur") return `\u2066${format(language, { hour: "numeric", minute: "2-digit" }, time)}\u2069`;
+
+  const local = new Date(new Date(time).getTime() + KARACHI_OFFSET_MS);
+  const hour = local.getUTCHours();
+  const minutes = String(local.getUTCMinutes()).padStart(2, "0");
+  // Right to left, so the word is read first: "شام 5:30".
+  return `\u2067${urduDayPart(hour)} ${hour % 12 || 12}:${minutes}\u2069`;
+}

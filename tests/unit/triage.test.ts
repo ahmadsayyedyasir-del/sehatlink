@@ -190,7 +190,7 @@ describe("language", () => {
 
 describe("one check", () => {
   // These tests are about saving and order. The second layer has its own in danger.test.ts.
-  const safety = () => ({ ask: false, support: false });
+  const safety = () => ({ ask: false, caution: false, support: false });
   const classifier: Classifier = {
     modelVersion: "test-1",
     unclearThreshold: 0.4,

@@ -6,8 +6,10 @@ import { normalise } from "./normalise";
 export type DangerModel = {
   modelVersion: string;
   size: number;
-  /** A score from here on asks the safety question. */
-  dangerThreshold: number;
+  /** A score from here on asks the safety question before any result. */
+  askThreshold: number;
+  /** A score from here on, but below askThreshold, shows the question above the result. */
+  cautionThreshold: number;
   /** A score from here on shows the support message above the result. */
   selfHarmThreshold: number;
   idf: number[];
@@ -70,9 +72,14 @@ export function probability(
   return 1 / (1 + Math.exp(-sum));
 }
 
-export function dangerCheck(text: string, model: DangerModel): { ask: boolean; support: boolean } {
+export function dangerCheck(
+  text: string,
+  model: DangerModel,
+): { ask: boolean; caution: boolean; support: boolean } {
+  const danger = probability(dangerVector(text, model.idf), model.danger);
   return {
-    ask: probability(dangerVector(text, model.idf), model.danger) >= model.dangerThreshold,
+    ask: danger >= model.askThreshold,
+    caution: danger >= model.cautionThreshold && danger < model.askThreshold,
     support: probability(dangerVector(text, model.idf, true), model.selfHarm) >= model.selfHarmThreshold,
   };
 }

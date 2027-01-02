@@ -80,3 +80,15 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Doctor no longer approved: name without a link on visit cards | Verified in both languages at 360 px and 1280 px, upcoming and past. |
 | Full journey on the production build | Verified. 21 steps in Urdu and English at 360 px and 1280 px, 84 of 84 passed. One earlier run stalled at the access step and did not repeat. Test data removed. |
 | `npm run test:db` | Verified: 37 of 37 |
+
+
+## 2 January 2027: last fixes before the demo
+
+| Part | Status |
+| --- | --- |
+| Safety question before the result, or as a card above it | Verified in both languages at 360 px and 1280 px, by keyboard. Not clinically reviewed. |
+| Old fracture and lost voice rules | Tested. A break without a word that says it is old gives an alert. |
+| Time limit on database calls | Verified with calls that never answer: doctor list, sign-in, appointments, booking, admin page. |
+| Admin: approved doctors closed | Verified in both languages at 360 px and 1280 px. |
+| Urdu day parts instead of AM and PM | Verified. |
+| Unit tests, `npm run test:db` | Verified: 1051 of 1051, 37 of 37. |

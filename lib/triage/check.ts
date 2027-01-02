@@ -30,6 +30,8 @@ export type CheckResult = {
   modelVersion: string | null;
   /** An empty list asks the one general safety question. */
   followUp: { signs: SignId[] } | null;
+  /** Show the general safety question above the result. The result is not held back. */
+  caution: boolean;
   /** Show the self-harm support message too. The text is then never saved. */
   support: boolean;
 };
@@ -53,7 +55,7 @@ export type Classifier = {
 };
 
 /** The second safety layer. It needs no sentence model, so it works when that fails. */
-export type Safety = (text: string) => { ask: boolean; support: boolean };
+export type Safety = (text: string) => { ask: boolean; caution: boolean; support: boolean };
 
 const secondLayer: Safety = (text) => dangerCheck(text, dangerModel satisfies DangerModel);
 
@@ -72,6 +74,7 @@ const empty = {
   checkId: null,
   modelVersion: null,
   followUp: null,
+  caution: false,
   support: false,
 };
 
@@ -122,9 +125,13 @@ export async function runCheck(input: CheckInput, dependencies: Dependencies): P
   try {
     result = await decide(input, dependencies, layer.ask);
   } catch (error) {
-    // Only the sentence model can fail here. The support message must still be shown.
-    if (!layer.support) throw error;
+    // Only the sentence model can fail here. The support message and the question must still be shown.
+    if (!layer.support && !layer.caution) throw error;
     result = { ...empty, kind: "unclear" };
+  }
+  // One question at most: not after an answer, and not beside an alert or another question.
+  if (layer.caution && input.answer === undefined && !result.followUp && result.urgency !== "emergency") {
+    result = { ...result, caution: true };
   }
   // The crisis screen is already the support message. An alert stays as it is and gains it.
   if (result.kind !== "crisis") result = { ...result, support: layer.support };

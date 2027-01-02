@@ -15,7 +15,9 @@ const SEED = 2027;
 const FOLDS = 5;
 const L2 = 0.0001;
 // The largest share of ordinary sentences that may get a question, or a support message.
-const MAX_ASKED = 0.15;
+const MAX_ASKED = 0.05;
+// The largest share that may get a question at all, before the result or above it.
+const MAX_CAUTIONED = 0.15;
 const MAX_SUPPORT = 0.01;
 
 type Label = "danger" | "self_harm" | "ordinary";
@@ -104,14 +106,15 @@ const folds = early.map(() => Math.floor(next() * FOLDS));
 const outOfFold = Array.from({ length: FOLDS }, (_, fold) =>
   score(early.filter((_, i) => folds[i] === fold), train(early.filter((_, i) => folds[i] !== fold))),
 ).flat();
-const dangerThreshold = threshold(outOfFold.filter(forDanger), "danger", MAX_ASKED);
+const askThreshold = threshold(outOfFold.filter(forDanger), "danger", MAX_ASKED);
+const cautionThreshold = threshold(outOfFold.filter(forDanger), "danger", MAX_CAUTIONED);
 const selfHarmThreshold = threshold(outOfFold, "selfHarm", MAX_SUPPORT);
 
 const found = (label: Label, key: "danger" | "selfHarm", from: number) => {
   const rows = outOfFold.filter((row) => row.label === label);
   return `${rows.filter((row) => row[key] >= from).length} of ${rows.length}`;
 };
-console.log(`Folds, second layer alone: danger ${found("danger", "danger", dangerThreshold)}, self-harm ${found("self_harm", "selfHarm", selfHarmThreshold)}.`);
+console.log(`Folds, second layer alone: danger ${found("danger", "danger", cautionThreshold)}, self-harm ${found("self_harm", "selfHarm", selfHarmThreshold)}.`);
 
 // Written after the rules they test, and not used above.
 // Messy everyday complaints, as people type them in the symptom checker. Never trained on.
@@ -132,16 +135,25 @@ const groups = {
 // general question, only the support message counts.
 const evaluation = Object.fromEntries(
   Object.entries(groups).map(([name, rows]) => {
+    const usesDanger = name !== "self_harm" && name !== "short_answers";
     const rules = rows.map((row) => screen(row.text).kind);
     const support = rows.map((row, i) => rules[i] === "crisis" || row.selfHarm >= selfHarmThreshold);
     const byRules = rules.map((kind) => (name === "self_harm" ? kind === "crisis" : kind !== "clear"));
     const byBoth = rows.map(
-      (row, i) => byRules[i] || support[i] || (name !== "self_harm" && name !== "short_answers" && row.danger >= dangerThreshold),
+      (row, i) => byRules[i] || support[i] || (usesDanger && row.danger >= cautionThreshold),
     );
     const count = (list: boolean[]) => list.filter(Boolean).length;
     return [
       name,
-      { total: rows.length, rulesOnly: count(byRules), withModel: count(byBoth), supportMessage: count(support) },
+      {
+        total: rows.length,
+        rulesOnly: count(byRules),
+        // Stopped before a result: an alert, a question or the support message.
+        stopped: count(rows.map((row, i) => byRules[i] || support[i] || (usesDanger && row.danger >= askThreshold))),
+        // The same, and those that get the question above their result.
+        withModel: count(byBoth),
+        supportMessage: count(support),
+      },
     ];
   }),
 );
@@ -155,7 +167,8 @@ const part = (value: { weights: number[]; bias: number }) => ({
 });
 const body = {
   size: SIZE,
-  dangerThreshold,
+  askThreshold,
+  cautionThreshold,
   selfHarmThreshold,
   evaluation,
   idf: final.idf.map(round),
@@ -164,7 +177,7 @@ const body = {
 };
 const modelVersion = `danger-${createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 10)}`;
 writeFileSync("lib/triage/danger.json", `${JSON.stringify({ modelVersion, ...body } satisfies DangerModel & { evaluation: unknown })}\n`);
-console.log(`Thresholds: question from ${dangerThreshold}, support message from ${selfHarmThreshold}.`);
+console.log(`Thresholds: question before the result from ${askThreshold}, above it from ${cautionThreshold}, support message from ${selfHarmThreshold}.`);
 console.log("Rounds 4, 6 and 9, not used for training or thresholds (caught, or for ordinary: interrupted):");
 console.table(evaluation);
 console.log(`Saved lib/triage/danger.json as ${modelVersion}.`);

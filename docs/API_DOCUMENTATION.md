@@ -28,6 +28,8 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 
 `GET /health` also answers 500 with `DATABASE_UNAVAILABLE`.
 
+The server gives the database 8 seconds to answer a read and tries once more, and 15 seconds for a write, which is never sent twice. Calls to database functions are sent as `POST`, so they count as writes. After that a route answers `UNEXPECTED`, and a page shows its error screen with "Try again".
+
 ## GET /health
 
 Public. `{ "data": { "app": "ok", "database": "ok" } }`
@@ -52,6 +54,7 @@ Only `text` is required. `ageYears` is 0 to 120, `sex` is `female` or `male`, `c
     "checkId": null,
     "modelVersion": "logreg-0000000000",
     "followUp": null,
+    "caution": false,
     "support": false
   }
 }
@@ -67,7 +70,9 @@ Only `text` is required. `ageYears` is 0 to 120, `sex` is `female` or `male`, `c
 
 When a watched word appears without a full match, `followUp` is `{ "signs": ["chest"] }`, `kind` is `unclear`, `specialties` is empty and nothing is saved. Send the same body again with `answer`.
 
-`followUp: { "signs": [] }` is the general safety question: is this happening right now, or is it severe, sudden or getting worse quickly? `yes` or `not_sure` answers `emergency` with `matchedRules: ["model:danger"]`; `no` gives the normal result. There is never a second question.
+`followUp: { "signs": [] }` is the general safety question, asked before any result: is this severe, did it start suddenly, or is it getting worse quickly? `yes` or `not_sure` answers `emergency` with `matchedRules: ["model:danger"]`; `no` gives the normal result. There is never a second question.
+
+`caution: true` means: the result is given, and the same general question is shown above it. `yes` or `not_sure`, sent as `answer` with the same request, answers `emergency` with `matchedRules: ["model:danger"]`. `no` needs no request. It is false after an answer, beside a follow-up question and with an emergency or crisis result. A result with `caution` is saved like any other.
 
 `support: true` means: show the self-harm support message above the result. It can come with any kind except `crisis`, and the text is then never saved. If the sentence model fails while it is true, the answer is `unclear` with no specialties.
 

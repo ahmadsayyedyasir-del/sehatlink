@@ -254,3 +254,36 @@ Of the 826 training sentences, 30 get a rule's follow-up question and none alert
 - Urdu pages show some English: doctors' qualifications (for example "MBBS, FCPS (Pediatrics)"), account names in the header and on the record page, licence numbers, AM and PM in times, and the browser's own date field.
 - Most pages and actions took under 2 seconds. Sign-in, booking, cancelling, approving and the appointments and doctor list pages sometimes took 2 to 3.3 seconds. The admin page took 17.8 seconds once; the cause was not found.
 - The admin page is very long at 360 px, because all 30 doctors are on one page.
+
+
+## 2 January 2027: the safety question in two levels
+
+- The second layer has two thresholds (`danger.json`: ask from 0.46, card from 0.26). A high score asks before any result. A middle score gives the result with the question above it. "No" hides the card and sends nothing.
+- The question is now "Is this severe, did it start suddenly, or is it getting worse quickly?". The old wording asked "happening right now", which everybody answers with yes.
+- Old fractures that name their time and a lost voice no longer raise an alert.
+
+Figures recorded in `danger.json` for sentences not used in training: danger 52 of 70 stopped before a result and 67 of 70 with the card counted; typed complaints 9 of 96 stopped, 28 with the card counted. In the app with the saved layer, the 100 holdout sentences give: 60 straight to a result, 20 with the card, 15 asked first, 4 a rule's question, 1 alert. All sentences are written with AI and nothing is clinically reviewed.
+
+### Old and recent fractures
+
+The first list had `broke last` as harmless, which hid "my arm broke last night". Now a break is quiet only when the sentence also says that it is old (last year, months ago, pichle saal, bachpan) and has no word for today or yesterday. Everything else alerts, because a needless alert is the safer mistake.
+
+One holdout sentence says only that an arm "was broken" and no longer straightens, without a time. It alerts again, so the 100 sentences give 20 with the card and 1 alert instead of 21 and none.
+
+### Also
+
+- A signed-in patient with consent who answers "yes" or "not sure" on the card has two saved checks: the suggestion, then the alert.
+
+## 2 January 2027: lost connections
+
+- `lib/supabase/fetch.ts` limits every Supabase call from the app: 8 seconds for a read with one retry, 15 seconds for a write, which is never sent twice.
+- The limit ends with an `AbortError`. With the `TimeoutError` of the first version the database library retried three more times, and the error would have come after more than a minute.
+- Calls to database functions are `POST`, so reads such as `get_next_open_slots` get 15 seconds and no retry.
+- Renewing an expired session is retried by the sign-in library for about 30 seconds.
+- With every call hanging, the error screen or message came after 15 to 16 seconds, and "Try again" recovered.
+
+## 2 January 2027: small changes
+
+- The approved doctors on the admin page are in a closed section.
+- Urdu times use صبح (5:00 to 11:59), دوپہر (to 15:59), شام (to 18:59) and رات instead of AM and PM.
+- One database test leaves four audit log rows behind on each run.
