@@ -7,7 +7,7 @@ import { areas, type Area } from "./values";
 
 // Only public columns. The database refuses the rest.
 const COLUMNS =
-  "id, name_en, name_ur, qualifications, experience_years, fee_pkr, gender, is_demo, specialty_id";
+  "id, name_en, name_ur, qualifications, experience_years, fee_pkr, gender, is_demo, specialty_id, rating_avg, rating_count";
 
 type Row = {
   id: string;
@@ -19,6 +19,8 @@ type Row = {
   gender: "female" | "male";
   is_demo: boolean;
   specialty_id: string;
+  rating_avg: number | null;
+  rating_count: number;
   specialties: { name_en: string; name_ur: string };
   clinics: { name_en: string; name_ur: string; city: string; area: string; latitude: number; longitude: number };
 };
@@ -32,6 +34,8 @@ const toDoctor = (row: Row) => ({
   feePkr: row.fee_pkr,
   gender: row.gender,
   isDemo: row.is_demo,
+  ratingAvg: row.rating_avg,
+  ratingCount: row.rating_count,
   specialty: { id: row.specialty_id, nameEn: row.specialties.name_en, nameUr: row.specialties.name_ur },
   clinic: {
     nameEn: row.clinics.name_en,

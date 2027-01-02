@@ -1,8 +1,9 @@
 // Trains the second safety layer on data/danger_examples.json and data/symptom_examples.json and
 // writes lib/triage/danger.json. It never reads data/symptom_test.csv.
-// Rounds 4 and 6 are the test. The other rounds choose the thresholds, then the saved model uses all.
+// Rounds 4, 6 and 9 are the test. The other rounds choose the thresholds, then the saved model uses all.
 // Rounds 5 and 7 hold everyday sentences that look like danger but are not ("I want a checkup"),
 // and more self-harm wording for this layer. The rules were not written from round 7.
+// Rounds 8 and 9 are short answers of the intake form ("no", "koi nahi", "penicillin").
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dangerVector, pieces, probability, type DangerModel } from "../lib/triage/danger";
@@ -18,7 +19,7 @@ const MAX_ASKED = 0.15;
 const MAX_SUPPORT = 0.02;
 
 type Label = "danger" | "self_harm" | "ordinary";
-const TEST_ROUNDS = [4, 6];
+const TEST_ROUNDS = [4, 6, 9];
 
 type Row = { text: string; label: Label; round: number };
 
@@ -42,16 +43,26 @@ function fit(vectors: [number, number][][], targets: boolean[]) {
   return { weights: Array.from(weights), bias };
 }
 
+// The intake form uses only the self-harm part, so its short answers stay out of the danger part.
+const SHORT_TRAIN = 8;
+const forDanger = (row: Row) => row.round !== SHORT_TRAIN;
+
 function train(rows: Row[]) {
+  const sentences = rows.filter(forDanger);
   const seen = new Float64Array(SIZE);
-  for (const row of rows) for (const place of pieces(row.text, SIZE).keys()) seen[place]++;
-  const idf = Array.from(seen, (count) => Math.log((1 + rows.length) / (1 + count)) + 1);
-  const vectors = rows.map((row) => dangerVector(row.text, idf));
-  const danger = rows.map((row, i) => ({ row, i })).filter(({ row }) => row.label !== "self_harm");
+  for (const row of sentences) for (const place of pieces(row.text, SIZE).keys()) seen[place]++;
+  const idf = Array.from(seen, (count) => Math.log((1 + sentences.length) / (1 + count)) + 1);
+  const danger = sentences.filter((row) => row.label !== "self_harm");
   return {
     idf,
-    danger: fit(danger.map(({ i }) => vectors[i]), danger.map(({ row }) => row.label === "danger")),
-    selfHarm: fit(rows.map((row) => dangerVector(row.text, idf, true)), rows.map((row) => row.label === "self_harm")),
+    danger: fit(
+      danger.map((row) => dangerVector(row.text, idf)),
+      danger.map((row) => row.label === "danger"),
+    ),
+    selfHarm: fit(
+      rows.map((row) => dangerVector(row.text, idf, true)),
+      rows.map((row) => row.label === "self_harm"),
+    ),
   };
 }
 
@@ -82,13 +93,18 @@ const ordinary = (JSON.parse(symptoms) as { text: string }[])
   .filter((row) => screen(row.text).kind === "clear")
   .map((row): Row => ({ text: row.text, label: "ordinary", round: 0 }));
 
-const early = [...all.filter((row) => !TEST_ROUNDS.includes(row.round)), ...ordinary];
+const early = [
+  ...all.filter((row) => !TEST_ROUNDS.includes(row.round) && forDanger(row)),
+  ...ordinary,
+  // Last, so the folds of the sentences do not change when short answers are added.
+  ...all.filter((row) => row.round === SHORT_TRAIN),
+];
 const next = random(SEED);
 const folds = early.map(() => Math.floor(next() * FOLDS));
 const outOfFold = Array.from({ length: FOLDS }, (_, fold) =>
   score(early.filter((_, i) => folds[i] === fold), train(early.filter((_, i) => folds[i] !== fold))),
 ).flat();
-const dangerThreshold = threshold(outOfFold, "danger", MAX_ASKED);
+const dangerThreshold = threshold(outOfFold.filter(forDanger), "danger", MAX_ASKED);
 const selfHarmThreshold = threshold(outOfFold, "selfHarm", MAX_SUPPORT);
 
 const found = (label: Label, key: "danger" | "selfHarm", from: number) => {
@@ -99,23 +115,33 @@ console.log(`Folds, second layer alone: danger ${found("danger", "danger", dange
 
 // Written after the rules they test, and not used above.
 const test = score(all.filter((row) => TEST_ROUNDS.includes(row.round)), train(early));
-const caught = (label: Label, rulesOnly: boolean) => {
-  const rows = test.filter((row) => row.label === label);
-  const hits = rows.filter((row) => {
-    const rules = screen(row.text).kind;
-    if (label === "self_harm") return rules === "crisis" || (!rulesOnly && row.selfHarm >= selfHarmThreshold);
-    return rules !== "clear" || (!rulesOnly && (row.danger >= dangerThreshold || row.selfHarm >= selfHarmThreshold));
-  });
-  return { hits: hits.length, total: rows.length };
+const SHORT_ANSWERS = 9;
+const groups = {
+  danger: test.filter((row) => row.label === "danger"),
+  self_harm: test.filter((row) => row.label === "self_harm"),
+  ordinary: test.filter((row) => row.label === "ordinary" && row.round !== SHORT_ANSWERS),
+  short_answers: test.filter((row) => row.round === SHORT_ANSWERS),
 };
+// Caught, or for ordinary text: interrupted. For self-harm and for the intake form, which has no
+// general question, only the support message counts.
 const evaluation = Object.fromEntries(
-  (["danger", "self_harm", "ordinary"] as const).map((label) => [
-    label,
-    { total: caught(label, true).total, rulesOnly: caught(label, true).hits, withModel: caught(label, false).hits },
-  ]),
+  Object.entries(groups).map(([name, rows]) => {
+    const rules = rows.map((row) => screen(row.text).kind);
+    const support = rows.map((row, i) => rules[i] === "crisis" || row.selfHarm >= selfHarmThreshold);
+    const byRules = rules.map((kind) => (name === "self_harm" ? kind === "crisis" : kind !== "clear"));
+    const byBoth = rows.map(
+      (row, i) => byRules[i] || support[i] || (name !== "self_harm" && name !== "short_answers" && row.danger >= dangerThreshold),
+    );
+    const count = (list: boolean[]) => list.filter(Boolean).length;
+    return [
+      name,
+      { total: rows.length, rulesOnly: count(byRules), withModel: count(byBoth), supportMessage: count(support) },
+    ];
+  }),
 );
 
-const final = train([...all, ...ordinary]);
+// The short answers used as a test (round 9) also stay out of the danger part.
+const final = train([...all.map((row) => (row.round === SHORT_ANSWERS ? { ...row, round: SHORT_TRAIN } : row)), ...ordinary]);
 const round = (value: number) => Number(value.toFixed(3));
 const part = (value: { weights: number[]; bias: number }) => ({
   weights: value.weights.map(round),
@@ -133,6 +159,6 @@ const body = {
 const modelVersion = `danger-${createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 10)}`;
 writeFileSync("lib/triage/danger.json", `${JSON.stringify({ modelVersion, ...body } satisfies DangerModel & { evaluation: unknown })}\n`);
 console.log(`Thresholds: question from ${dangerThreshold}, support message from ${selfHarmThreshold}.`);
-console.log("Rounds 4 and 6, not used for training or thresholds (caught, or for ordinary: interrupted):");
+console.log("Rounds 4, 6 and 9, not used for training or thresholds (caught, or for ordinary: interrupted):");
 console.table(evaluation);
 console.log(`Saved lib/triage/danger.json as ${modelVersion}.`);

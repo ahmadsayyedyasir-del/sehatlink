@@ -81,6 +81,8 @@ export const doctors = doctorRows.map(([name, nameUr, gender, experience_years, 
     experience_years,
     fee_pkr,
     gender,
+    // Clearly invented. No medical council issues numbers like this.
+    licence_no: `DEMO-${String(index + 1).padStart(4, "0")}`,
     status: index === doctorRows.length - 1 ? ("pending" as const) : ("approved" as const),
     is_demo: true,
   };

@@ -51,10 +51,21 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 
 | Part | Status |
 | --- | --- |
-| Intake form, summary, safety on every text answer | Verified in both languages at 360 px and 1280 px. Short answers such as "no" are wrongly flagged, see `docs/DECISIONS.md`. |
+| Intake form, summary, safety on every text answer | Verified in both languages at 360 px and 1280 px. Short answers such as "no" and "koi nahi" now save, see `docs/DECISIONS.md`. |
 | Doctor's list and visit record through `open_visit_record` | Verified. One log row for each view, no prefetch. |
 | Note, follow-up date, mark completed, patient reads them | Verified. |
 | Another doctor and another patient are refused | Verified, page and API. |
 | Held check attached from the booking page | Verified. |
 | Migration 0003 | Verified. `npm run test:db`: 27 of 27. |
 | `npm run demo:reset` | Tested without `--confirm`. Removing has not been run. |
+
+## Step 6 of 6: short answers, admin approval, ratings
+
+| Part | Status |
+| --- | --- |
+| Short intake answers | Verified. Unit tests for rounds 8 and 9, and "no", "koi nahi", "nahi" saved in the browser. Rounds 4, 6 and 9: danger 67 of 70, self-harm 18 of 24, ordinary 9 of 90, short answers 3 of 70 before the word rule. |
+| Admin page and API | Verified in both languages at 360 px and 1280 px. Other roles and signed-out visitors are refused. |
+| Invented licence numbers from the seed | Verified. 30 doctors, no status or booking changed. |
+| Ratings: stars, average, ranking 50/30/20 | Verified by keyboard in both languages at 360 px and 1280 px. Accessible names checked in the browser's accessibility tree. Not tried with a real screen reader. |
+| Migration 0004 | Verified. `npm run test:db`: 37 of 37. |
+| `demo:reset` with ratings | Tested without `--confirm`. That deleting a visit removes its rating and corrects the average is in the database tests. Removing with `--confirm` has not been run. |

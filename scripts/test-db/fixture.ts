@@ -131,6 +131,22 @@ export function createFixture() {
       return id;
     },
 
+    /** A one minute slot at a given time, short so that it still fits late in the day. */
+    async createSlotAt(doctorId: string, start: Date): Promise<string> {
+      const id = randomUUID();
+      check(
+        await admin.from("slots").insert({
+          id,
+          doctor_id: doctorId,
+          starts_at: start.toISOString(),
+          ends_at: new Date(start.getTime() + 60_000).toISOString(),
+        }),
+        "create slot",
+      );
+      slotIds.push(id);
+      return id;
+    },
+
     async createSymptomCheck(patientId: string): Promise<string> {
       const id = randomUUID();
       check(

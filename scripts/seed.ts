@@ -57,6 +57,14 @@ async function main() {
     "id",
   );
 
+  // Doctors seeded before licence numbers existed. Only the empty column is written.
+  for (const doctor of doctors) {
+    check(
+      await admin.from("doctors").update({ licence_no: doctor.licence_no }).eq("id", doctor.id).is("licence_no", null),
+      "set licence",
+    );
+  }
+
   for (const user of demoUsers) {
     if (user.doctorId) {
       check(

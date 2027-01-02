@@ -18,6 +18,10 @@ const en = {
   rupees: "Rs {amount}",
   nextSlot: "Next free time",
   noSlot: "No free time at the moment",
+  rating: "Rating",
+  ratingOne: "{average} out of 5 (1 rating)",
+  ratingMany: "{average} out of 5 ({count} ratings)",
+  noRatings: "No ratings yet",
   days: "Choose a day",
   times: "Free times",
   noTimesTitle: "No free times on this day",
@@ -42,9 +46,9 @@ const en = {
   locationFailed: "Your location could not be read. Choose your area instead.",
   clearLocation: "Clear location",
   away: "About {km} km away",
-  orderNext: "Ordered by the earliest free time. Choose a specialty to also rank by distance.",
-  orderFree: "Ordered by the earliest free time. Say where you are to count distance too.",
-  orderBoth: "Ordered by free time (60%) and distance (40%).",
+  orderNext: "Ordered by the earliest free time. Choose a specialty to also rank by distance and rating.",
+  orderFree: "Ordered by free time and rating. Say where you are to count distance too.",
+  orderBoth: "Ordered by free time (50%), distance (30%) and rating (20%).",
 };
 
 const ur: typeof en = {
@@ -67,6 +71,10 @@ const ur: typeof en = {
   rupees: "{amount} روپے",
   nextSlot: "اگلا خالی وقت",
   noSlot: "فی الحال کوئی وقت خالی نہیں",
+  rating: "درجہ",
+  ratingOne: "5 میں سے {average} (1 رائے)",
+  ratingMany: "5 میں سے {average} ({count} آراء)",
+  noRatings: "ابھی کوئی رائے نہیں",
   days: "دن منتخب کریں",
   times: "خالی اوقات",
   noTimesTitle: "اس دن کوئی وقت خالی نہیں",
@@ -91,9 +99,9 @@ const ur: typeof en = {
   locationFailed: "آپ کی لوکیشن معلوم نہیں ہو سکی۔ اس کے بجائے اپنا علاقہ منتخب کریں۔",
   clearLocation: "لوکیشن ہٹائیں",
   away: "تقریباً {km} کلومیٹر دور",
-  orderNext: "سب سے پہلے خالی وقت کے مطابق ترتیب۔ فاصلے کو بھی شامل کرنے کے لیے شعبہ منتخب کریں۔",
-  orderFree: "سب سے پہلے خالی وقت کے مطابق ترتیب۔ فاصلہ شامل کرنے کے لیے بتائیں کہ آپ کہاں ہیں۔",
-  orderBoth: "خالی وقت (60 فیصد) اور فاصلے (40 فیصد) کے مطابق ترتیب۔",
+  orderNext: "سب سے پہلے خالی وقت کے مطابق ترتیب۔ فاصلے اور درجے کو بھی شامل کرنے کے لیے شعبہ منتخب کریں۔",
+  orderFree: "خالی وقت اور درجے کے مطابق ترتیب۔ فاصلہ شامل کرنے کے لیے بتائیں کہ آپ کہاں ہیں۔",
+  orderBoth: "خالی وقت (50 فیصد)، فاصلے (30 فیصد) اور درجے (20 فیصد) کے مطابق ترتیب۔",
 };
 
 export const doctors = { en, ur };

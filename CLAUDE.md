@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 8 (1 January 2027)
+File version: 9 (1 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -102,6 +102,7 @@ Conventions: `snake_case`, plural table names, `uuid` primary keys, `created_at 
 | `intake_responses` | `id`, `appointment_id` (unique), `answers` (jsonb), `submitted_at` |
 | `visit_notes` | `id`, `appointment_id` (unique), `doctor_id`, `note`, `follow_up_date` (nullable) |
 | `audit_log` | `id`, `actor_id`, `action`, `entity`, `entity_id` |
+| `ratings` | `appointment_id` (primary key), `doctor_id`, `stars` (1 to 5) |
 
 Rules that must hold in the database itself, not only in code:
 
@@ -122,6 +123,8 @@ Rules that must hold in the database itself, not only in code:
 9. **Next free slots.** `get_next_open_slots()` is a public read: one row per approved doctor with `doctor_id` and the earliest free future slot. The ranking step needs it.
 10. **Recording approval.** A trigger on `doctors.status` sets `approved_by` and `approved_at` when the status becomes `approved`, and clears both otherwise.
 11. **No stored summary.** `intake_responses` keeps the answers only. The app builds the summary from them when the doctor opens the visit.
+12. **Ratings.** Stars only, no text. One for each appointment, written only by `rate_visit(p_appointment_id, p_stars)`: the visit's own patient, and only after it is completed. A trigger keeps `doctors.rating_avg` and `rating_count`. A patient reads only their own rating. Never seed or invent ratings.
+13. **Doctor review.** `list_doctors_for_review()` is the only way to read `licence_no`, `approved_at` and the approver's name, and only for an admin.
 
 ## 7. API conventions
 
@@ -140,7 +143,9 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | `GET`, `PUT /appointments/:id/intake` | Patient writes, Doctor reads | Intake answers and summary |
 | `PUT /appointments/:id/notes` | Doctor | Visit note, follow-up date |
 | `POST /appointments/:id/complete` | Doctor | Mark completed |
+| `GET /admin/doctors` | Admin | All doctors with status, licence number and approval record |
 | `PATCH /admin/doctors/:id` | Admin | Approve or reject |
+| `PUT /appointments/:id/rating` | Patient | 1 to 5 stars for a completed visit. `409 NOT_COMPLETED` before that |
 
 `POST /symptom-checks` takes `{ text, ageYears?, sex?, consent, answer? }` and returns `{ kind, urgency, matchedRules, specialties: [{ id, confidence, icd10Chapter }], checkId, modelVersion, followUp, support }`. `support` is true when the second safety layer asks for the self-harm support message; such a text is never saved. An empty `followUp.signs` is the one general safety question (section 8), and `yes` or `not_sure` then gives `emergency` with `matchedRules` `model:danger`. `followUp` is `null` or `{ signs }`: one question about a watched word, answered by sending the same request with `answer` (`yes`, `no`, `not_sure`; not sure counts as yes). While it is set, `kind` is `unclear`, `specialties` is empty and nothing is saved. `kind` is `emergency`, `crisis`, `suggestion`, `unclear` or `unsupported`. For `emergency` and `crisis`, `specialties` is empty. The route verifies the user and consent, then saves with the server key.
 
@@ -227,11 +232,11 @@ TASK REPORT
 
 ## 13. Scope for Monday 4 January 2027
 
-**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, every one of these screens in Urdu and English.
+**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, ratings (stars only, after a completed visit), every one of these screens in Urdu and English.
 
 No new features after Sunday 3 January, 2 pm.
 
-**After Monday (do not build now):** email reminders, rescheduling, ratings, no-show prediction, follow-up reminders, WhatsApp or SMS, live updates, clinic staff accounts, deployment, 80% coverage, payment, voice.
+**After Monday (do not build now):** email reminders, rescheduling, written reviews, no-show prediction, follow-up reminders, WhatsApp or SMS, live updates, clinic staff accounts, deployment, 80% coverage, payment, voice.
 
 ## 14. Never change without the developer's approval
 
@@ -241,3 +246,5 @@ No new features after Sunday 3 January, 2 pm.
 - Removing or hiding a working feature to fix another problem.
 - The weights in `lib/ranking/` and the specialties list.
 - Ranking works only inside the chosen specialty.
+
+Ranking, approved 1 January 2027: availability 50, distance 30, rating 20. Rating part: `smoothed = (average x count + 3.5 x 5) / (count + 5)`, then `(smoothed - 1) / 4`. Without a location, the other two weights are divided so that they still add up to 100. The rating is given as a reason only when there is at least one.

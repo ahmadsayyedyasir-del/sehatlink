@@ -12,6 +12,7 @@ const messages: Record<ErrorCode, string> = {
   NOT_COMPLETABLE: "This visit cannot be marked completed.",
   TOO_EARLY: "This visit can be completed from its own day.",
   NOT_EDITABLE: "These answers can no longer be changed.",
+  NOT_COMPLETED: "Only a completed visit can be rated.",
   TOO_MANY_REQUESTS: "Too many requests. Try again in a few minutes.",
   UNEXPECTED: "Something went wrong.",
 };

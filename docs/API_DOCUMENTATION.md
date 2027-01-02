@@ -19,6 +19,7 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 | `TIME_OVERLAP` | 409 | The patient has a booked visit at that time |
 | `SLOT_IN_PAST` | 409 | The slot has started |
 | `NOT_CANCELLABLE` | 409 | Already cancelled, completed or started |
+| `NOT_COMPLETED` | 409 | Only a completed visit can be rated |
 | `TOO_MANY_REQUESTS` | 429 | More than 20 symptom checks in 10 minutes from one address |
 | `UNEXPECTED` | 500 | Anything else. No details are given |
 
@@ -79,11 +80,11 @@ Errors: `INVALID_INPUT`, `TOO_MANY_REQUESTS`.
 
 Public. Approved doctors. All parameters are optional, and an empty value means any.
 
-With `specialty`, they are ranked: 60 percent how soon they are free (`1 − days / 14`), 40 percent distance (`1 − km / 20`), neither below 0. Without a location, only the first counts. Without `specialty`, the earliest free slot comes first and `score` is `null`.
+With `specialty`, they are ranked: 50 percent how soon they are free (`1 − days / 14`), 30 percent distance (`1 − km / 20`), neither below 0, and 20 percent rating. The rating part is `(smoothed − 1) / 4`, where `smoothed = (average × count + 3.5 × 5) / (count + 5)`, so a doctor with no rating counts as 3.5 stars. Without a location, availability and rating are divided by 0.7. Without `specialty`, the earliest free slot comes first and `score` is `null`.
 
 The location is read from the `near` cookie (`31.51_74.35`, rounded to about 1 km, kept 30 minutes). It is never a parameter. A bad value is ignored.
 
-Each doctor has `score`, `reasons: { nextSlot, distanceKm }` and `location: { latitude, longitude }` (the clinic's).
+Each doctor has `score`, `reasons: { nextSlot, distanceKm, rating }` (`rating` is `{ average, count }`, or `null` without ratings) and `location: { latitude, longitude }` (the clinic's).
 
 | Parameter | Accepted values |
 | --- | --- |
@@ -92,7 +93,7 @@ Each doctor has `score`, `reasons: { nextSlot, distanceKm }` and `location: { la
 | `gender` | `female`, `male` |
 | `maxFee` | Whole number of rupees, up to 6 digits |
 
-Each doctor: `id`, `nameEn`, `nameUr`, `qualifications`, `experienceYears`, `feePkr`, `gender`, `isDemo`, `specialty { id, nameEn, nameUr }`, `clinic { nameEn, nameUr, city, area }`, `nextSlot` (time or `null`).
+Each doctor: `id`, `nameEn`, `nameUr`, `qualifications`, `experienceYears`, `feePkr`, `gender`, `isDemo`, `ratingAvg` (or `null`), `ratingCount`, `specialty { id, nameEn, nameUr }`, `clinic { nameEn, nameUr, city, area }`, `nextSlot` (time or `null`).
 
 Errors: `INVALID_INPUT`.
 
@@ -167,3 +168,21 @@ The visit's doctor. `{ "note": "1 to 4000 characters", "followUpDate": "YYYY-MM-
 ## POST /appointments/:id/complete
 
 The visit's doctor, from the visit's day in Pakistan. Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_COMPLETABLE`, `TOO_EARLY` (409).
+
+## PUT /appointments/:id/rating
+
+Patient. `{ "stars": 1 }` to `{ "stars": 5 }`, a whole number. Only for the caller's own completed visit. Sending again changes the rating. Answers `{ "data": { "id": "uuid", "stars": 5 } }`.
+
+Errors: `INVALID_INPUT`, `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_COMPLETED`.
+
+## GET /admin/doctors
+
+Admin. Every doctor, by name: `id`, `nameEn`, `nameUr`, `qualifications`, `experienceYears`, `feePkr`, `gender`, `status` (`pending`, `approved`, `rejected`), `isDemo`, `specialty`, `clinic`, `licenceNo`, `approvedAt`, `approvedByName` (the last three may be `null`).
+
+Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`.
+
+## PATCH /admin/doctors/:id
+
+Admin. `{ "status": "approved" }` or `{ "status": "rejected" }`. A rejected doctor is not listed and takes no new bookings; existing visits stay. The database records who approved and logs each change of status.
+
+Errors: `INVALID_INPUT`, `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`.

@@ -17,6 +17,11 @@ describe("seed data", () => {
     expect(doctors.filter((doctor) => doctor.status === "pending")).toHaveLength(1);
   });
 
+  it("gives every doctor an invented licence number of their own", () => {
+    for (const doctor of doctors) expect(doctor.licence_no).toMatch(/^DEMO-\d{4}$/);
+    expect(new Set(doctors.map((doctor) => doctor.licence_no)).size).toBe(doctors.length);
+  });
+
   it("links the demo doctors to approved doctors", () => {
     for (const { doctorId } of demoUsers) {
       if (doctorId) {

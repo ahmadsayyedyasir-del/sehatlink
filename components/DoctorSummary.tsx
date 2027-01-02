@@ -40,6 +40,15 @@ export function DoctorSummary({
       <p>
         {t.fee}: {fill(t.rupees, "amount", doctor.feePkr)}
       </p>
+      <p>
+        {doctor.ratingCount > 0 && doctor.ratingAvg !== null
+          ? `${t.rating}: ${fill(
+              fill(doctor.ratingCount === 1 ? t.ratingOne : t.ratingMany, "average", doctor.ratingAvg.toFixed(1)),
+              "count",
+              doctor.ratingCount,
+            )}`
+          : t.noRatings}
+      </p>
     </>
   );
 }

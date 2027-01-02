@@ -186,10 +186,27 @@ The sentences are AI-written. Some round 7 sentences were written after seeing e
 - The second layer's general question is not asked on the intake form, only the rules' follow-up question.
 - `demo:reset` removes the demo patients' visits and checks. A visit another account booked with a demo doctor is left alone.
 
-### Known problem: ordinary short answers are flagged
-
-The second layer flags "no", "No", "nothing", "nahi", "nahin", "koi nahi", "I don't know" and "not taking any" as self-harm wording. Under the strict rule the form is then not saved. The form says to leave a question empty if there is nothing to say. Not changed without approval.
-
 ### Not covered
 
 The doctor's list shows today and later. A visit of an earlier day that was never completed is not listed.
+
+## 1 January 2027: short intake answers
+
+The second layer flagged "no", "nahi", "koi nahi" and similar as self-harm wording, so the form was not saved. Fixed:
+
+- An answer made only of words such as no, none, nahi, koi or nothing skips the second layer (`isPlainAnswer` in `lib/intake/safety.ts`). The text rules still check it.
+- The self-harm part also learned 113 short answers (round 8). The danger part did not change.
+- Round 9 holds 70 more short answers as a test. Without the word rule, 3 of the 70 get the support message. With it, the unit tests save all of rounds 8 and 9. Rounds 4 and 6 are unchanged: danger 67 of 70, self-harm 18 of 24, ordinary 9 of 90. AI-written sentences, not clinically reviewed.
+- The form still says to leave a question empty if there is nothing to say.
+
+One gap of the word rule: "mujhe koi nahi" can also mean "I have no one", and only the text rules read it.
+
+## 1 January 2027: admin approval and ratings
+
+- Private doctor values are read only through `list_doctors_for_review`. Approving is a plain update of `doctors.status`, which the database allows only to an admin, records and logs.
+- The admin can move a doctor to approved or rejected, never back to pending.
+- A rejected doctor is not listed and takes no new bookings. Existing visits stay, but the doctor's public page answers "not found", including from a patient's old visit.
+- The seed script gives demo doctors invented licence numbers (`DEMO-0001` onwards) and fills only empty ones.
+- Ratings are stars only, from completed visits, and are never seeded. A patient sees their own; everyone else sees the average and the count.
+- Ranking is availability 50, distance 30, rating 20 (CLAUDE.md section 14).
+- Stars are radio buttons with a Save button, so moving with the arrow keys does not save.

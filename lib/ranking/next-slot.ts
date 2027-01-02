@@ -1,4 +1,4 @@
-// Until the ranking score exists, the doctor with the earliest free slot comes first.
+// The order without a specialty, and between equal scores.
 
 export function sortByNextSlot<T extends { nameEn: string; nextSlot: string | null }>(doctors: T[]): T[] {
   const time = (doctor: T) => (doctor.nextSlot ? Date.parse(doctor.nextSlot) : Infinity);

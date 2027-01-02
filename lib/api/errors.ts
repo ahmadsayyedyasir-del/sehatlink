@@ -11,6 +11,7 @@ export const errorStatus = {
   NOT_COMPLETABLE: 409,
   TOO_EARLY: 409,
   NOT_EDITABLE: 409,
+  NOT_COMPLETED: 409,
   TOO_MANY_REQUESTS: 429,
   UNEXPECTED: 500,
 } as const;
@@ -26,6 +27,8 @@ const fromDatabase: Record<string, ErrorCode> = {
   NOT_CANCELLABLE: "NOT_CANCELLABLE",
   NOT_COMPLETABLE: "NOT_COMPLETABLE",
   TOO_EARLY: "TOO_EARLY",
+  NOT_COMPLETED: "NOT_COMPLETED",
+  INVALID_INPUT: "INVALID_INPUT",
 };
 
 /** The database functions raise these names. Anything else stays hidden. */

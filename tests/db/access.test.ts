@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPublicClient } from "../../scripts/lib/supabase";
 import { createFixture, type TestUser } from "../../scripts/test-db/fixture";
+import { karachiDay } from "../../lib/time";
 
 const fixture = createFixture();
 const DENIED = "42501";
@@ -313,5 +314,141 @@ describe("the public", () => {
   ])("cannot read %s.%s", async (table, column) => {
     const { error } = await anon.from(table).select(column);
     expect(error?.code).toBe(DENIED);
+  });
+});
+
+describe("ratings and doctor review", () => {
+  const anon = createPublicClient();
+  let patientC: TestUser;
+  let patientD: TestUser;
+  let doctorC: TestUser;
+  let doctorCId: string;
+  let first: string; // patient C's visit, completed
+  let second: string; // patient D's visit, completed
+  let open: string; // patient C's booked visit
+
+  const rate = (user: TestUser, id: string, stars: number) =>
+    user.client.rpc("rate_visit", { p_appointment_id: id, p_stars: stars });
+
+  const average = async () => {
+    const { data, error } = await anon.from("doctors").select("rating_avg, rating_count").eq("id", doctorCId).single();
+    expect(error).toBeNull();
+    return data;
+  };
+
+  const bookAt = async (user: TestUser, minutesFromNow: number) => {
+    const start = new Date(Date.now() + minutesFromNow * 60_000);
+    // A visit can be completed only from its own day in Pakistan.
+    expect(karachiDay(start), "run again after midnight in Pakistan").toBe(karachiDay(new Date()));
+    const slot = await fixture.createSlotAt(doctorCId, start);
+    const { data, error } = await book(user, slot);
+    expect(error).toBeNull();
+    return data as string;
+  };
+
+  const complete = async (id: string) => {
+    const { error } = await doctorC.client.rpc("complete_appointment", { p_appointment_id: id });
+    expect(error).toBeNull();
+  };
+
+  beforeAll(async () => {
+    patientC = await fixture.createUser("patientc", "patient");
+    patientD = await fixture.createUser("patientd", "patient");
+    doctorC = await fixture.createUser("doctorc", "doctor");
+    doctorCId = await fixture.createDoctor(clinicId, doctorC.id, "approved");
+    first = await bookAt(patientC, 2);
+    second = await bookAt(patientD, 4);
+    const later = await book(patientC, await fixture.createSlot(doctorCId, 0));
+    expect(later.error).toBeNull();
+    open = later.data as string;
+  });
+
+  it("refuses a rating before the visit is completed", async () => {
+    expect((await rate(patientC, first, 5)).error?.message).toBe("NOT_COMPLETED");
+    await complete(first);
+    await complete(second);
+  });
+
+  it("refuses stars outside 1 to 5", async () => {
+    for (const stars of [0, 6]) {
+      expect((await rate(patientC, first, stars)).error?.message).toBe("INVALID_INPUT");
+    }
+  });
+
+  it("refuses everyone but the visit's patient", async () => {
+    for (const user of [patientD, doctorC, adminUser]) {
+      expect((await rate(user, first, 5)).error?.message).toBe("NOT_FOUND");
+    }
+    const signedOut = await anon.rpc("rate_visit", { p_appointment_id: first, p_stars: 5 });
+    expect(signedOut.error?.code).toBe(DENIED);
+  });
+
+  it("keeps one rating for a visit and the average on the doctor", async () => {
+    expect((await rate(patientC, first, 5)).error).toBeNull();
+    expect(await average()).toEqual({ rating_avg: 5, rating_count: 1 });
+    expect((await rate(patientC, first, 4)).error).toBeNull();
+    expect(await average()).toEqual({ rating_avg: 4, rating_count: 1 });
+    expect((await rate(patientD, second, 1)).error).toBeNull();
+    expect(await average()).toEqual({ rating_avg: 2.5, rating_count: 2 });
+  });
+
+  it("shows a patient only their own rating, and nobody else any", async () => {
+    expect(await visible(patientC, "ratings", "doctor_id", doctorCId)).toBe(1);
+    expect(await visible(doctorC, "ratings", "doctor_id", doctorCId)).toBe(0);
+    expect(await visible(adminUser, "ratings", "doctor_id", doctorCId)).toBe(0);
+    expect((await anon.from("ratings").select("stars")).error?.code).toBe(DENIED);
+  });
+
+  it("allows no direct write of a rating", async () => {
+    const ratings = () => patientC.client.from("ratings");
+    const inserted = await ratings().insert({ appointment_id: open, doctor_id: doctorCId, stars: 5 });
+    const updated = await ratings().update({ stars: 5 }).eq("appointment_id", first);
+    const removed = await ratings().delete().eq("appointment_id", first);
+    for (const result of [inserted, updated, removed]) expect(result.error?.code).toBe(DENIED);
+  });
+
+  it("removes a rating with its visit and corrects the average", async () => {
+    // The same delete that demo:reset does.
+    const removed = await fixture.admin.from("appointments").delete().eq("id", second);
+    expect(removed.error).toBeNull();
+    expect(await average()).toEqual({ rating_avg: 4, rating_count: 1 });
+    await fixture.admin.from("appointments").delete().eq("id", first);
+    expect(await average()).toEqual({ rating_avg: null, rating_count: 0 });
+  });
+
+  const review = (user: TestUser) => user.client.rpc("list_doctors_for_review");
+
+  it("gives the licence and approval only to an admin", async () => {
+    const { data, error } = await review(adminUser);
+    expect(error).toBeNull();
+    const rows = data as { doctor_id: string; licence_no: string }[];
+    expect(rows.find((row) => row.doctor_id === pendingDoctorId)?.licence_no).toBe("TEST-ONLY");
+    for (const user of [patientC, doctorC]) {
+      expect((await review(user)).error?.message).toBe("WRONG_ROLE");
+    }
+    expect((await anon.rpc("list_doctors_for_review")).error?.code).toBe(DENIED);
+  });
+
+  const setStatus = (user: TestUser, id: string, status: string) =>
+    user.client.from("doctors").update({ status }).eq("id", id).select("id");
+
+  it("lets only an admin approve, and records who did", async () => {
+    for (const user of [patientC, doctorC]) {
+      expect((await setStatus(user, pendingDoctorId, "approved")).data).toHaveLength(0);
+    }
+    expect((await setStatus(adminUser, pendingDoctorId, "approved")).data).toHaveLength(1);
+    const { data } = await review(adminUser);
+    const row = (data as { doctor_id: string; approved_at: string; approved_by_name: string }[]).find(
+      (item) => item.doctor_id === pendingDoctorId,
+    );
+    expect(row?.approved_by_name).toBe("Test admin");
+    expect(row?.approved_at).not.toBeNull();
+  });
+
+  it("stops new bookings of a rejected doctor and keeps existing visits", async () => {
+    expect((await setStatus(adminUser, doctorCId, "rejected")).data).toHaveLength(1);
+    const slot = await fixture.createSlot(doctorCId, 60);
+    expect((await book(patientD, slot)).error?.message).toBe("NOT_FOUND");
+    expect(await visible(patientC, "appointments", "id", open)).toBe(1);
   });
 });

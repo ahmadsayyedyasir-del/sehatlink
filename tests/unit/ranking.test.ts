@@ -11,8 +11,10 @@ const here: Point = { latitude: 31.5, longitude: 74.35 };
 /** 0.09 degrees of latitude is about 10 km. */
 const north = (degrees: number): Point => ({ latitude: 31.5 + degrees, longitude: 74.35 });
 
-const doctor = (nameEn: string, days: number | null, location = here) => ({
+const doctor = (nameEn: string, days: number | null, location = here, ratingAvg: number | null = null, ratingCount = 0) => ({
   nameEn,
+  ratingAvg,
+  ratingCount,
   nextSlot: days === null ? null : inDays(days),
   location,
 });
@@ -28,17 +30,35 @@ describe("distance", () => {
 });
 
 describe("ranking", () => {
-  it("scores availability alone without a location", () => {
+  // A doctor with no rating counts as 3.5 stars: (3.5 - 1) / 4.
+  const unrated = 0.625;
+
+  it("shares the weights between free time and rating without a location", () => {
     const [first] = rank([doctor("A", 7)]);
-    expect(first.score).toBeCloseTo(0.5);
-    expect(first.reasons).toEqual({ nextSlot: inDays(7), distanceKm: null });
+    expect(first.score).toBeCloseTo((0.5 * 0.5 + 0.2 * unrated) / 0.7);
+    expect(first.reasons).toEqual({ nextSlot: inDays(7), distanceKm: null, rating: null });
   });
 
-  it("weights availability 60 and distance 40", () => {
-    const [first] = rank([doctor("A", 7, north(0.09))], here);
-    // Half of 14 days, and about 10 of 20 km.
-    expect(first.score).toBeCloseTo(0.6 * 0.5 + 0.4 * 0.5, 2);
+  it("weights availability 50, distance 30 and rating 20", () => {
+    const [first] = rank([doctor("A", 7, north(0.09), 5, 5)], here);
+    // Half of 14 days, about 10 of 20 km, and five 5-star ratings smoothed to 4.25.
+    expect(first.score).toBeCloseTo(0.5 * 0.5 + 0.3 * 0.5 + 0.2 * ((4.25 - 1) / 4), 2);
     expect(first.reasons.distanceKm).toBeCloseTo(10, 0);
+  });
+
+  it("gives the rating as a reason only when there is one", () => {
+    expect(rank([doctor("A", 7, here, 4.5, 2)])[0].reasons.rating).toEqual({ average: 4.5, count: 2 });
+    expect(rank([doctor("A", 7)])[0].reasons.rating).toBeNull();
+  });
+
+  it("puts the better rated of two otherwise equal doctors first", () => {
+    const list = [doctor("Low", 2, here, 2, 3), doctor("New", 2), doctor("High", 2, here, 5, 3)];
+    expect(names(rank(list))).toEqual(["High", "New", "Low"]);
+  });
+
+  it("does not let one 5-star rating beat many good ones", () => {
+    const list = [doctor("One", 2, here, 5, 1), doctor("Many", 2, here, 4.6, 40)];
+    expect(names(rank(list))).toEqual(["Many", "One"]);
   });
 
   it("lets a near clinic beat a slightly earlier far one", () => {
@@ -47,13 +67,13 @@ describe("ranking", () => {
     expect(names(rank(list, here))).toEqual(["Near", "Far"]);
   });
 
-  it("never goes below zero", () => {
+  it("never lets a late or far doctor go below the rating part", () => {
     const [first] = rank([doctor("A", 30, north(1))], here);
-    expect(first.score).toBe(0);
+    expect(first.score).toBeCloseTo(0.2 * unrated);
   });
 
   it("counts no free time as no availability, and puts it last among equals", () => {
-    expect(rank([doctor("A", null)])[0].score).toBe(0);
+    expect(rank([doctor("A", null)])[0].score).toBeCloseTo((0.2 * unrated) / 0.7);
     expect(names(rank([doctor("None", null), doctor("Late", 20)]))).toEqual(["Late", "None"]);
   });
 

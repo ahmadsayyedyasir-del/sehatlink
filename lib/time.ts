@@ -28,6 +28,9 @@ function format(language: Language, options: Intl.DateTimeFormatOptions, time: s
 export const formatDate = (time: string, language: Language) =>
   format(language, { weekday: "long", day: "numeric", month: "long" }, time);
 
+export const formatFullDate = (time: string, language: Language) =>
+  format(language, { day: "numeric", month: "long", year: "numeric" }, time);
+
 export const formatShortDate = (time: string, language: Language) =>
   format(language, { weekday: "short", day: "numeric", month: "short" }, time);
 

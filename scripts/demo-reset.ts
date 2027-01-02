@@ -1,4 +1,4 @@
-// Removes the visits, symptom checks, intake answers and notes of the five demo accounts.
+// Removes the visits, symptom checks, intake answers, notes and ratings of the five demo accounts.
 // Without --confirm it only prints the counts. No other account's rows are touched.
 import { check, createAdminClient } from "./lib/supabase";
 import { demoUsers } from "./seed-data";
@@ -18,7 +18,7 @@ async function main() {
 
   async function count(table: string, column: string, values: string[]) {
     const result = check(
-      await admin.from(table).select("id", { count: "exact", head: true }).in(column, values),
+      await admin.from(table).select("*", { count: "exact", head: true }).in(column, values),
       `count ${table}`,
     );
     return result.count ?? 0;
@@ -29,12 +29,13 @@ async function main() {
     "symptom checks": await count("symptom_checks", "patient_id", ids),
     "intake answers": await count("intake_responses", "appointment_id", visitIds),
     "visit notes": await count("visit_notes", "appointment_id", visitIds),
+    ratings: await count("ratings", "appointment_id", visitIds),
   });
 
   if (!confirm) {
     console.log("Nothing was removed. To remove these rows: npm run demo:reset -- --confirm");
   } else {
-    // Intake answers and notes go with their visit.
+    // Intake answers, notes and ratings go with their visit. The database corrects the averages.
     check(await admin.from("appointments").delete().in("patient_id", ids), "delete visits");
     check(await admin.from("symptom_checks").delete().in("patient_id", ids), "delete symptom checks");
     console.log("Removed.");

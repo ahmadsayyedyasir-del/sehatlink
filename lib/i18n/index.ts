@@ -1,4 +1,5 @@
 // One file per feature holds both languages. A new feature adds one line to each object below.
+import { admin } from "./admin";
 import { auth } from "./auth";
 import { booking } from "./booking";
 import { common } from "./common";
@@ -14,8 +15,8 @@ export type Language = (typeof languages)[number];
 export const LANGUAGE_COOKIE = "lang";
 
 export const dictionaries = {
-  en: { common: common.en, auth: auth.en, dashboard: dashboard.en, doctors: doctors.en, booking: booking.en, symptoms: symptoms.en, intake: intake.en, record: record.en },
-  ur: { common: common.ur, auth: auth.ur, dashboard: dashboard.ur, doctors: doctors.ur, booking: booking.ur, symptoms: symptoms.ur, intake: intake.ur, record: record.ur },
+  en: { common: common.en, auth: auth.en, dashboard: dashboard.en, doctors: doctors.en, booking: booking.en, symptoms: symptoms.en, intake: intake.en, record: record.en, admin: admin.en },
+  ur: { common: common.ur, auth: auth.ur, dashboard: dashboard.ur, doctors: doctors.ur, booking: booking.ur, symptoms: symptoms.ur, intake: intake.ur, record: record.ur, admin: admin.ur },
 };
 
 export type Dictionary = (typeof dictionaries)["en"];

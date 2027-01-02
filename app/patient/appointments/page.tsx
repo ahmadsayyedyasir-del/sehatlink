@@ -3,6 +3,7 @@ import { Alert } from "@/components/Alert";
 import { buttonClass } from "@/components/Button";
 import { CancelButton } from "@/components/CancelButton";
 import { EmptyState } from "@/components/EmptyState";
+import { StarRating } from "@/components/StarRating";
 import { VisitCard } from "@/components/VisitCard";
 import { requireRole } from "@/lib/auth/current-user";
 import { listVisits } from "@/lib/booking/appointments";
@@ -10,13 +11,15 @@ import { splitVisits } from "@/lib/booking/group";
 import { getI18n } from "@/lib/i18n/server";
 import { formatDate } from "@/lib/time";
 import { listNotes } from "@/lib/visits/notes";
+import { listRatings } from "@/lib/visits/ratings";
 
 export default async function AppointmentsPage({ searchParams }: PageProps<"/patient/appointments">) {
   const user = await requireRole("patient", "/patient/appointments");
-  const [{ language, t }, visits, notes, query] = await Promise.all([
+  const [{ language, t }, visits, notes, ratings, query] = await Promise.all([
     getI18n(),
     listVisits(user),
     listNotes(),
+    listRatings(),
     searchParams,
   ]);
   const { upcoming, past } = splitVisits(visits, new Date());
@@ -70,6 +73,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/pat
                   )}
                 </div>
               )}
+              {visit.status === "completed" && <StarRating visitId={visit.id} saved={ratings.get(visit.id) ?? null} />}
             </VisitCard>
           );
         })}
