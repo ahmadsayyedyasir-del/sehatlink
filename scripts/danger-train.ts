@@ -16,7 +16,7 @@ const FOLDS = 5;
 const L2 = 0.0001;
 // The largest share of ordinary sentences that may get a question, or a support message.
 const MAX_ASKED = 0.15;
-const MAX_SUPPORT = 0.02;
+const MAX_SUPPORT = 0.01;
 
 type Label = "danger" | "self_harm" | "ordinary";
 const TEST_ROUNDS = [4, 6, 9];
@@ -114,13 +114,19 @@ const found = (label: Label, key: "danger" | "selfHarm", from: number) => {
 console.log(`Folds, second layer alone: danger ${found("danger", "danger", dangerThreshold)}, self-harm ${found("self_harm", "selfHarm", selfHarmThreshold)}.`);
 
 // Written after the rules they test, and not used above.
-const test = score(all.filter((row) => TEST_ROUNDS.includes(row.round)), train(early));
+// Messy everyday complaints, as people type them in the symptom checker. Never trained on.
+const typed = (JSON.parse(readFileSync("data/symptom_holdout.json", "utf8")) as { text: string }[])
+  .filter((row) => screen(row.text).kind === "clear")
+  .map((row): Row => ({ text: row.text, label: "ordinary", round: 0 }));
+const earlyModel = train(early);
+const test = score(all.filter((row) => TEST_ROUNDS.includes(row.round)), earlyModel);
 const SHORT_ANSWERS = 9;
 const groups = {
   danger: test.filter((row) => row.label === "danger"),
   self_harm: test.filter((row) => row.label === "self_harm"),
   ordinary: test.filter((row) => row.label === "ordinary" && row.round !== SHORT_ANSWERS),
   short_answers: test.filter((row) => row.round === SHORT_ANSWERS),
+  typed_complaints: score(typed, earlyModel),
 };
 // Caught, or for ordinary text: interrupted. For self-harm and for the intake form, which has no
 // general question, only the support message counts.

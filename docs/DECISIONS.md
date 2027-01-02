@@ -205,8 +205,52 @@ One gap of the word rule: "mujhe koi nahi" can also mean "I have no one", and on
 
 - Private doctor values are read only through `list_doctors_for_review`. Approving is a plain update of `doctors.status`, which the database allows only to an admin, records and logs.
 - The admin can move a doctor to approved or rejected, never back to pending.
-- A rejected doctor is not listed and takes no new bookings. Existing visits stay, but the doctor's public page answers "not found", including from a patient's old visit.
+- A rejected doctor is not listed and takes no new bookings. Existing visits stay, and the doctor's public page answers "not found". A patient's visit card then shows the name without a link.
 - The seed script gives demo doctors invented licence numbers (`DEMO-0001` onwards) and fills only empty ones.
 - Ratings are stars only, from completed visits, and are never seeded. A patient sees their own; everyone else sees the average and the count.
 - Ranking is availability 50, distance 30, rating 20 (CLAUDE.md section 14).
 - Stars are radio buttons with a Save button, so moving with the arrow keys does not save.
+
+
+## 2 January 2027: better symptom model
+
+- The classifier reads letter pieces beside the sentence vector (`lib/triage/features.ts`), because Roman Urdu has no fixed spelling. It is trained on 826 sentences instead of 300.
+- `data/symptom_holdout.json` holds 100 messy sentences that are only scored. Nothing trains on them.
+- `mujhe` is no longer a plain word, so "mujhe koi nahi" is read by the second layer. "mujhe koi allergy nahi" still saves.
+
+| Holdout, 100 sentences | Before | Now |
+| --- | --- | --- |
+| First suggestion correct | 52 | 84 |
+| Correct within three | 75 | 96 |
+| First correct, Roman Urdu (70) | 26 | 56 |
+
+Safety layer on rounds 4, 6 and 9: danger 67 of 70, self-harm 18 of 24, ordinary 12 of 90 (was 9), short answers 3 of 70 before the word rule, and 27 of 94 typed complaints from the holdout get the general question.
+
+**Every score here comes from sentences written with AI. None comes from real people, and nothing is clinically reviewed.**
+
+### What a patient meets before the classifier
+
+The holdout score is the classifier alone. In the app, the rules and the saved safety layer run first. Of the 100 holdout sentences, which are all ordinary complaints:
+
+- 2 raise a full emergency alert (an old arm fracture that does not straighten, and a hoarse voice from a cold);
+- 4 get a rule's follow-up question;
+- 34 of the other 94 get the general safety question;
+- 60 go straight to a result.
+
+A "yes" or "not sure" to a question gives emergency advice. The safety rules were not changed.
+
+Of the 826 training sentences, 30 get a rule's follow-up question and none alerts.
+
+### Measured on a production build
+
+| | Before | Now |
+| --- | --- | --- |
+| Server memory after start and one page | 513 MB | 522 to 528 MB |
+| One symptom check, model loaded | 10 ms | 11 ms |
+| `npm run model:train` | | about 1 minute, 599 MB |
+
+## 2 January 2027: found in the full check, not changed
+
+- Urdu pages show some English: doctors' qualifications (for example "MBBS, FCPS (Pediatrics)"), account names in the header and on the record page, licence numbers, AM and PM in times, and the browser's own date field.
+- Most pages and actions took under 2 seconds. Sign-in, booking, cancelling, approving and the appointments and doctor list pages sometimes took 2 to 3.3 seconds. The admin page took 17.8 seconds once; the cause was not found.
+- The admin page is very long at 360 px, because all 30 doctors are on one page.

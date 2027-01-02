@@ -15,6 +15,7 @@ type Row = {
     name_ur: string;
     fee_pkr: number;
     is_demo: boolean;
+    status: "pending" | "approved" | "rejected";
     specialties: { name_en: string; name_ur: string };
     clinics: { name_en: string; name_ur: string; city: string; area: string };
   };
@@ -32,6 +33,8 @@ const toVisit = (row: Row) => ({
     nameUr: row.doctors.name_ur,
     feePkr: row.doctors.fee_pkr,
     isDemo: row.doctors.is_demo,
+    // Only an approved doctor has a public page.
+    hasPage: row.doctors.status === "approved",
     specialty: { nameEn: row.doctors.specialties.name_en, nameUr: row.doctors.specialties.name_ur },
     clinic: {
       nameEn: row.doctors.clinics.name_en,
@@ -49,7 +52,7 @@ export async function listVisits(user: CurrentUser): Promise<Visit[]> {
   const supabase = await createClient();
   let query = supabase.from("appointments").select(
     `id, status, slots(starts_at, ends_at), profiles(full_name),
-     doctors(id, name_en, name_ur, fee_pkr, is_demo,
+     doctors(id, name_en, name_ur, fee_pkr, is_demo, status,
        specialties(name_en, name_ur), clinics(name_en, name_ur, city, area))`,
   );
   // Also filtered here, so the rules are not the only thing that narrows the list.

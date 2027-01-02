@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 9 (1 January 2027)
+File version: 10 (2 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -30,7 +30,7 @@ It suggests a **medical specialty and an urgency level**. It never gives a diagn
 | Styling | Tailwind CSS | In the approved proposal |
 | Database and sign-in | Supabase free plan: PostgreSQL, Auth, Row Level Security | Free; no local database to install |
 | Validation | Zod | One schema for server checks and types |
-| Symptom model | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` through `@huggingface/transformers`, plus our own small classifier | Pretrained, free, runs on a CPU, no GPU |
+| Symptom model | `Xenova/paraphrase-multilingual-MiniLM-L12-v2` through `@huggingface/transformers`, plus our own small classifier, which reads the sentence vector and letter pieces | Pretrained, free, runs on a CPU, no GPU |
 | Tests | Vitest | Fast, simple |
 
 Do not add: Redis, WebSockets, microservices, a Python service, a paid API, a payment gateway, or any external LLM API. Patient text must never leave our own server and database.
@@ -59,9 +59,11 @@ lib/
   ranking/             doctor scoring
   booking/             booking and cancelling
   intake/              question sets and summary builder
-  i18n/                ur.ts, en.ts, helper
+  i18n/                one file for each feature, holding English and Urdu, and the helpers
   validation/          Zod schemas
-data/                  symptom_examples.json (training), symptom_test.csv (human-written test), DATA_NOTES.md
+  admin/, doctors/, visits/, api/, supabase/, time.ts, health.ts
+data/                  symptom_examples.json and danger_examples.json (training), symptom_holdout.json
+                       (scored, never trained on), symptom_test.csv (human-written test), DATA_NOTES.md
 scripts/               seed, model download, train, evaluate
 supabase/migrations/   numbered SQL files
 tests/                 unit and database tests
@@ -199,6 +201,9 @@ npm run seed             # demo specialties, clinics, doctors, slots, users
 npm run model:download   # fetch the language model once, then it works offline
 npm run model:train      # train the small classifier, writes lib/triage/model.json
 npm run model:eval       # score on data/symptom_test.csv, writes docs/MODEL_REPORT.md
+npm run danger:train     # train the second safety layer, writes lib/triage/danger.json
+npm run demo:reset       # show the demo patients' visits and checks; removes them only with --confirm
+npm run check:env        # check that .env.local has every name, without showing values
 npm run build
 ```
 

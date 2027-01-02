@@ -19,6 +19,9 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 | `TIME_OVERLAP` | 409 | The patient has a booked visit at that time |
 | `SLOT_IN_PAST` | 409 | The slot has started |
 | `NOT_CANCELLABLE` | 409 | Already cancelled, completed or started |
+| `NOT_COMPLETABLE` | 409 | The visit is not booked any more |
+| `TOO_EARLY` | 409 | A visit cannot be completed before its day |
+| `NOT_EDITABLE` | 409 | The intake form is closed for this visit |
 | `NOT_COMPLETED` | 409 | Only a completed visit can be rated |
 | `TOO_MANY_REQUESTS` | 429 | More than 20 symptom checks in 10 minutes from one address |
 | `UNEXPECTED` | 500 | Anything else. No details are given |
@@ -117,13 +120,13 @@ Patient. Body:
 
 `symptomCheckId` must be the caller's own check, and not an emergency one. Otherwise `NOT_FOUND`.
 
-Answers 201 with `{ "data": { "id": "uuid" } }`. The symptom check must belong to the patient.
+Answers 201 with `{ "data": { "id": "uuid" } }`.
 
 Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `INVALID_INPUT`, `NOT_FOUND`, `SLOT_TAKEN`, `TIME_OVERLAP`, `SLOT_IN_PAST`.
 
 ## GET /appointments
 
-Patient or doctor: their own visits, in no particular order. Each: `id`, `status` (`booked`, `cancelled`, `completed`, `missed`), `startsAt`, `endsAt`, `patientName` (empty for a doctor on a cancelled visit), `doctor { id, nameEn, nameUr, feePkr, isDemo, specialty, clinic }`.
+Patient or doctor: their own visits, in no particular order. Each: `id`, `status` (`booked`, `cancelled`, `completed`, `missed`), `startsAt`, `endsAt`, `patientName` (empty for a doctor on a cancelled visit), `doctor { id, nameEn, nameUr, feePkr, isDemo, hasPage, specialty, clinic }`. `hasPage` is false when the doctor is no longer approved: the name is then shown without a link.
 
 Errors: `NOT_SIGNED_IN`, `WRONG_ROLE` (admin).
 

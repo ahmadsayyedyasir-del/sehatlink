@@ -1,5 +1,5 @@
 // Training steps for scripts/model-train.ts. Pure, and the same on every run.
-import { softmax, type Weights } from "./classifier";
+import { softmax, type Score, type Weights } from "./classifier";
 
 export type Sample = { label: string; group: string };
 
@@ -40,52 +40,131 @@ export function groupFolds(samples: Sample[], folds: number, seed: number): numb
   return samples.map((sample) => foldOf.get(sample.group)!);
 }
 
-/** Full batch gradient descent with momentum. Starts at zero, so it has no randomness. */
+/** How alike every two vectors are (their dot products). */
+export function gramMatrix(vectors: Float64Array[]): Float64Array[] {
+  const gram = vectors.map(() => new Float64Array(vectors.length));
+  vectors.forEach((a, i) => {
+    // Most values are zero, so only the filled places are visited.
+    const filled: number[] = [];
+    a.forEach((value, place) => {
+      if (value !== 0) filled.push(place);
+    });
+    for (let j = 0; j <= i; j++) {
+      const b = vectors[j];
+      let sum = 0;
+      for (const place of filled) sum += a[place] * b[place];
+      gram[i][j] = sum;
+      gram[j][i] = sum;
+    }
+  });
+  return gram;
+}
+
+function dot(a: Float64Array, b: Float64Array): number {
+  let one = 0, two = 0, three = 0, four = 0;
+  const end = a.length - (a.length % 4);
+  for (let i = 0; i < end; i += 4) {
+    one += a[i] * b[i];
+    two += a[i + 1] * b[i + 1];
+    three += a[i + 2] * b[i + 2];
+    four += a[i + 3] * b[i + 3];
+  }
+  for (let i = end; i < a.length; i++) one += a[i] * b[i];
+  return one + two + three + four;
+}
+
+/** A trained model written as a share of each training sentence, class by class. */
+export type Fit = { rows: number[]; shares: Float64Array[]; bias: number[] };
+
+/**
+ * Logistic regression on the chosen rows, by full batch gradient descent with momentum. It works
+ * on the dot products, which is fast for a few hundred sentences with thousands of values. Starts
+ * at zero, so it has no randomness.
+ */
+export function fitRows(
+  gram: Float64Array[],
+  rows: number[],
+  labels: number[],
+  classCount: number,
+  l2: number,
+  steps = 300,
+): Fit {
+  const n = rows.length;
+  const k = classCount;
+  const inner = rows.map((i) => Float64Array.from(rows, (j) => gram[i][j]));
+
+  // The largest safe step comes from the largest stretch of the data, with the bias as a column of ones.
+  let direction: Float64Array = new Float64Array(n).fill(1);
+  let stretch = 0;
+  for (let round = 0; round < 50; round++) {
+    const total = direction.reduce((sum, value) => sum + value, 0);
+    const next = Float64Array.from(inner, (row) => total + dot(row, direction));
+    stretch = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0));
+    direction = next.map((value) => value / stretch);
+  }
+  const rate = 1 / (l2 + (1.05 * stretch) / (2 * n));
+
+  // One list for each class, because adding up along a list is the slow part of the training.
+  let shares: Float64Array[] = Array.from({ length: k }, () => new Float64Array(n));
+  let previous = shares;
+  let bias: Float64Array = new Float64Array(k);
+  let previousBias = bias;
+  const logits = new Array<number>(k);
+  for (let step = 0; step < steps; step++) {
+    const momentum = step / (step + 3);
+    const ahead = (now: Float64Array, before: Float64Array) =>
+      now.map((value, at) => value + momentum * (value - before[at]));
+    const look = shares.map((values, c) => ahead(values, previous[c]));
+    const lookBias = ahead(bias, previousBias);
+    previous = shares;
+    previousBias = bias;
+    shares = look.map((values) => values.map((value) => value * (1 - rate * l2)));
+    // The bias is not penalised.
+    bias = Float64Array.from(lookBias);
+
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < k; c++) logits[c] = lookBias[c] + dot(inner[i], look[c]);
+      const probabilities = softmax(logits);
+      for (let c = 0; c < k; c++) {
+        const change = (rate * (probabilities[c] - (labels[rows[i]] === c ? 1 : 0))) / n;
+        shares[c][i] -= change;
+        bias[c] -= change;
+      }
+    }
+  }
+  return { rows, shares, bias: Array.from(bias) };
+}
+
+/** The classes of one sentence, most likely first. */
+export function scoreRow(fit: Fit, gram: Float64Array[], index: number, classes: string[]): Score[] {
+  const logits = fit.bias.map(
+    (bias, c) => bias + fit.rows.reduce((sum, row, j) => sum + gram[index][row] * fit.shares[c][j], 0),
+  );
+  return softmax(logits)
+    .map((confidence, c) => ({ id: classes[c], confidence }))
+    .sort((a, b) => b.confidence - a.confidence);
+}
+
+/** The same model as one weight for each value, which is what predict() needs. */
+export function toWeights(fit: Fit, vectors: Float64Array[], classes: string[]): Weights {
+  const weights = classes.map(() => new Float64Array(vectors[0].length));
+  fit.rows.forEach((row, j) => {
+    vectors[row].forEach((value, place) => {
+      if (value !== 0) weights.forEach((list, c) => (list[place] += fit.shares[c][j] * value));
+    });
+  });
+  return { classes, weights: weights.map((row) => Array.from(row)), bias: fit.bias };
+}
+
 export function trainLogistic(
   vectors: Float64Array[],
   labels: number[],
   classes: string[],
   l2: number,
-  steps = 1500,
+  steps?: number,
 ): Weights {
-  const size = vectors[0].length;
-  const count = classes.length;
-  const width = size + 1; // the last column is the bias
-  let current = new Float64Array(count * width);
-  let previous = new Float64Array(count * width);
-  const gradient = new Float64Array(count * width);
-  const rate = 1 / (1 + l2);
-
-  for (let step = 0; step < steps; step++) {
-    const momentum = step / (step + 3);
-    const look = current.map((value, i) => value + momentum * (value - previous[i]));
-    gradient.fill(0);
-
-    vectors.forEach((vector, n) => {
-      const logits = classes.map((_, k) => {
-        let sum = look[k * width + size];
-        for (let j = 0; j < size; j++) sum += look[k * width + j] * vector[j];
-        return sum;
-      });
-      softmax(logits).forEach((probability, k) => {
-        const error = (probability - (labels[n] === k ? 1 : 0)) / vectors.length;
-        for (let j = 0; j < size; j++) gradient[k * width + j] += error * vector[j];
-        gradient[k * width + size] += error;
-      });
-    });
-
-    previous = current;
-    current = look.map((value, i) => {
-      const penalty = i % width === size ? 0 : l2 * value; // the bias is not penalised
-      return value - rate * (gradient[i] + penalty);
-    });
-  }
-
-  return {
-    classes,
-    weights: classes.map((_, k) => Array.from(current.subarray(k * width, k * width + size))),
-    bias: classes.map((_, k) => current[k * width + size]),
-  };
+  const rows = vectors.map((_, i) => i);
+  return toWeights(fitRows(gramMatrix(vectors), rows, labels, classes.length, l2, steps), vectors, classes);
 }
 
 /** The baseline: the label of the most similar training sentence. Vectors have length 1. */

@@ -19,13 +19,13 @@ const plain = new Set(
   tokenise(
     "no none nil na n a not nothing any at all never nope known special serious regular history idea sure " +
       "i do dont does take taking taken have know that medicine medicines allergy allergies illness disease " +
-      "nahi ji koi kuch bhi bilkul khaas khas mujhe hai hain leta leti lete dawai allergy bimari purani " +
+      "nahi ji koi kuch bhi bilkul khaas khas hai hain leta leti lete dawai allergy bimari purani " +
       "pata maloom malum yaad abhi kabhi shayad haan yes ok " +
-      "نہیں جی کوئی کچھ بھی بالکل خاص مجھے ہے ہیں لیتا لیتی دوا دوائی الرجی بیماری پرانی پتا پتہ معلوم یاد ابھی کبھی شاید ہاں",
+      "نہیں جی کوئی کچھ بھی بالکل خاص ہے ہیں لیتا لیتی دوا دوائی الرجی بیماری پرانی پتا پتہ معلوم یاد ابھی کبھی شاید ہاں",
   ),
 );
 
-/** "no", "koi nahi", "mujhe koi allergy nahi". The text rules still check these. */
+/** "no", "koi nahi", "koi allergy nahi". The text rules still check these. */
 export const isPlainAnswer = (text: string) => tokenise(text).every((word) => plain.has(word));
 
 export function checkIntake(

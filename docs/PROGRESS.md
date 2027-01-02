@@ -69,3 +69,14 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Ratings: stars, average, ranking 50/30/20 | Verified by keyboard in both languages at 360 px and 1280 px. Accessible names checked in the browser's accessibility tree. Not tried with a real screen reader. |
 | Migration 0004 | Verified. `npm run test:db`: 37 of 37. |
 | `demo:reset` with ratings | Tested without `--confirm`. That deleting a visit removes its rating and corrects the average is in the database tests. Removing with `--confirm` has not been run. |
+
+
+## 2 January 2027: symptom model, small fixes, full check
+
+| Part | Status |
+| --- | --- |
+| Classifier with letter pieces, 826 training sentences | Verified. Holdout: 84 of 100 first, 96 within three, Roman Urdu 56 of 70. Folds: 654 of 826. AI-written sentences, not clinically reviewed. |
+| Second safety layer, retrained | Tested. Danger 67 of 70, self-harm 18 of 24, ordinary 12 of 90, typed complaints 27 of 94 asked. |
+| Doctor no longer approved: name without a link on visit cards | Verified in both languages at 360 px and 1280 px, upcoming and past. |
+| Full journey on the production build | Verified. 21 steps in Urdu and English at 360 px and 1280 px, 84 of 84 passed. One earlier run stalled at the access step and did not repeat. Test data removed. |
+| `npm run test:db` | Verified: 37 of 37 |

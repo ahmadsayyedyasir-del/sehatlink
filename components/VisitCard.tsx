@@ -32,9 +32,13 @@ export function VisitCard({
         <Badge>{t.booking.states[visitState(visit, new Date())]}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2">
-        <Link href={`/doctors/${doctor.id}`} className="text-primary underline">
-          {nameOf(language, doctor)}
-        </Link>
+        {doctor.hasPage ? (
+          <Link href={`/doctors/${doctor.id}`} className="text-primary underline">
+            {nameOf(language, doctor)}
+          </Link>
+        ) : (
+          <span>{nameOf(language, doctor)}</span>
+        )}
         {doctor.isDemo && <Badge>{t.doctors.demo}</Badge>}
       </div>
       <p>{nameOf(language, doctor.specialty)}</p>

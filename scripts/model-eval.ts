@@ -99,6 +99,7 @@ async function testSection(): Promise<string[]> {
 
 async function main() {
   const cv = model.crossValidation;
+  const holdout = model.holdout;
   const names: Record<string, string> = { ur: "Urdu script", roman: "Roman Urdu", en: "English" };
   const test = await testSection();
   // Loads the model even when there was nothing to score, so the memory figure is true.
@@ -115,13 +116,14 @@ async function main() {
     `- Version \`${model.modelVersion}\``,
     `- Embeddings: \`${model.embeddingModel}\`, quantised (${model.dtype}), CPU`,
     `- Classifier: logistic regression, L2 ${model.l2}, 10 specialties`,
+    `- It reads the sentence vector and ${model.pieceIdf.length} places of letter pieces (weight ${model.pieceWeight}), because Roman Urdu has no fixed spelling`,
     `- Below a top probability of ${model.unclearThreshold} the result is "unclear"`,
     "",
     "## Cross-validation on the training sentences",
     "",
     `${cv.sentences} sentences in ${cv.groups} groups, ${cv.folds} folds, seed ${cv.seed}. The versions of one complaint in different languages stay in the same fold.`,
     "",
-    "These numbers say how well the model repeats the labels of sentences written in one style. **They are not a measure of how well it reads real patients.** L2 and the threshold were chosen on these same folds, so the numbers are also a little optimistic.",
+    "These numbers say how well the model repeats the labels of sentences written in one style. **They are not a measure of how well it reads real patients.** L2, the letter weight and the threshold were chosen on these same folds, so the numbers are also a little optimistic.",
     "",
     "| Measure | Score |",
     "| --- | --- |",
@@ -133,6 +135,20 @@ async function main() {
     `| Correct among those | ${of(cv.correctAboveThreshold, cv.answeredAboveThreshold)} |`,
     "",
     `The threshold is the lowest one at which at least ${Math.round(cv.thresholdTarget * 100)}% of the answers above it are correct in the folds.`,
+    "",
+    "## Holdout: messy sentences, never trained on",
+    "",
+    `${holdout.sentences} sentences written with AI help to look like quick typing, mostly Roman Urdu with uneven spelling. They were written before the model was improved and are not in the training data. Some training sentences of the same style were added after the first score on them, so the numbers may be a little optimistic. **They are still not words from real patients.**`,
+    "",
+    "| Measure | Score |",
+    "| --- | --- |",
+    `| First suggestion correct | ${of(holdout.top1, holdout.sentences)} |`,
+    `| Correct within three | ${of(holdout.top3, holdout.sentences)} |`,
+    ...Object.entries(holdout.byLanguage).map(([id, score]) => `| First correct, ${names[id]} | ${of(score.correct, score.total)} |`),
+    `| Not called unclear | ${of(holdout.answeredAboveThreshold, holdout.sentences)} |`,
+    `| Correct among those | ${of(holdout.correctAboveThreshold, holdout.answeredAboveThreshold)} |`,
+    "",
+    "The earlier model (300 sentences, sentence vector only) scored 52 of 100 first and 75 of 100 within three on the same sentences, and 26 of 70 in Roman Urdu.",
     "",
     "## Test on sentences from real people",
     "",

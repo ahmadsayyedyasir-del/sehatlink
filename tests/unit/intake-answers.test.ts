@@ -16,11 +16,11 @@ describe("short intake answers", () => {
     });
   });
 
-  it.each(["no", "No.", "N/A", "koi nahi", "mujhe koi allergy nahi", "کوئی الرجی نہیں"])("is plain: %s", (text) => {
+  it.each(["no", "No.", "N/A", "koi nahi", "koi allergy nahi", "کوئی الرجی نہیں"])("is plain: %s", (text) => {
     expect(isPlainAnswer(text)).toBe(true);
   });
 
-  it.each(["penicillin", "mera koi nahi", "jeena nahi", "main kuch nahi", "i am nothing", "nothing matters", "i dont want to live"])(
+  it.each(["penicillin", "mujhe koi nahi", "mera koi nahi", "jeena nahi", "main kuch nahi", "i am nothing", "nothing matters", "i dont want to live"])(
     "is not plain: %s",
     (text) => {
       expect(isPlainAnswer(text)).toBe(false);
