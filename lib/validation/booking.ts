@@ -44,6 +44,8 @@ export const bookingSchema = z.object({
   symptomCheckId: z.uuid().optional(),
 });
 
+export const rescheduleSchema = z.object({ slotId: z.uuid() });
+
 export const slotRangeSchema = z.object({
   from: optional(z.iso.datetime({ offset: true })),
   to: optional(z.iso.datetime({ offset: true })),

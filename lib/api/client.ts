@@ -2,7 +2,7 @@
 import { errorStatus, type ErrorCode } from "./errors";
 
 export async function sendJson<T>(
-  method: "POST" | "PUT" | "PATCH",
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<{ data: T; error?: never } | { data?: never; error: ErrorCode }> {

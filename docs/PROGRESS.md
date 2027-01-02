@@ -92,3 +92,14 @@ Status words: Planned, In development, Implemented, Tested, Verified.
 | Admin: approved doctors closed | Verified in both languages at 360 px and 1280 px. |
 | Urdu day parts instead of AM and PM | Verified. |
 | Unit tests, `npm run test:db` | Verified: 1051 of 1051, 37 of 37. |
+
+## 2 January 2027: Step 8, change the time, reminders, health record
+
+| Part | Status |
+| --- | --- |
+| Change the time of a visit | Verified in both languages at 360 px and 1280 px, by keyboard, including a time taken or passed in between. |
+| Reminders on the patient page | Verified in both languages and both widths. No email or SMS. |
+| Health record and deleting a saved check | Verified in both languages and both widths. |
+| Doctor page after moving the time grid out | Verified: same HTML as before, and booking works. |
+| Unit tests | Verified: 1092 of 1092. |
+| `npm run test:db` | Verified: 43 of 43. Row counts the same before and after. |

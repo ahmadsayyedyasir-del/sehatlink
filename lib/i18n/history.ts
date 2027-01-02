@@ -1,0 +1,41 @@
+const en = {
+  title: "My health record",
+  emptyTitle: "Nothing here yet",
+  emptyText: "Completed visits and saved symptom checks will appear here.",
+  visit: "Visit",
+  yourRating: "Your rating",
+  check: "Symptom check",
+  yourWords: "Your words",
+  suggested: "Suggested kinds of doctor",
+  nothingSuggested: "No kind of doctor was suggested.",
+  unreadable: "The suggestion cannot be shown.",
+  emergencyGiven: "Emergency advice was given.",
+  inUse: "This check belongs to a visit, so it cannot be deleted.",
+  delete: "Delete this check",
+  deleteQuestion: "Delete this symptom check? It cannot be brought back.",
+  deleteYes: "Yes, delete it",
+  deleteNo: "Keep it",
+  back: "Back to my page",
+};
+
+const ur: typeof en = {
+  title: "میرا صحت ریکارڈ",
+  emptyTitle: "ابھی یہاں کچھ نہیں",
+  emptyText: "مکمل ملاقاتیں اور علامات کی محفوظ جانچ یہاں نظر آئیں گی۔",
+  visit: "ملاقات",
+  yourRating: "آپ کا دیا ہوا درجہ",
+  check: "علامات کی جانچ",
+  yourWords: "آپ کے الفاظ",
+  suggested: "تجویز کردہ ڈاکٹر کی قسم",
+  nothingSuggested: "ڈاکٹر کی کوئی قسم تجویز نہیں کی گئی۔",
+  unreadable: "تجویز دکھائی نہیں جا سکتی۔",
+  emergencyGiven: "ہنگامی مشورہ دیا گیا تھا۔",
+  inUse: "یہ جانچ ایک ملاقات کے ساتھ ہے، اس لیے اسے حذف نہیں کیا جا سکتا۔",
+  delete: "یہ جانچ حذف کریں",
+  deleteQuestion: "کیا علامات کی یہ جانچ حذف کرنی ہے؟ اسے واپس نہیں لایا جا سکے گا۔",
+  deleteYes: "ہاں، حذف کریں",
+  deleteNo: "رہنے دیں",
+  back: "میرے صفحے پر واپس",
+};
+
+export const history = { en, ur };

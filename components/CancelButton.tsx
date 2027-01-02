@@ -8,7 +8,8 @@ import { Alert } from "./Alert";
 import { Button } from "./Button";
 import { useDictionary } from "./LanguageProvider";
 
-export function CancelButton({ visitId }: { visitId: string }) {
+/** `children` are shown beside the button until it is pressed. */
+export function CancelButton({ visitId, children }: { visitId: string; children?: React.ReactNode }) {
   const t = useDictionary().booking;
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -43,9 +44,12 @@ export function CancelButton({ visitId }: { visitId: string }) {
           </div>
         </>
       ) : (
-        <Button variant="secondary" className="self-start" onClick={() => setAsking(true)}>
-          {t.cancel}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {children}
+          <Button variant="secondary" onClick={() => setAsking(true)}>
+            {t.cancel}
+          </Button>
+        </div>
       )}
     </div>
   );

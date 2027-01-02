@@ -82,3 +82,9 @@ export async function cancelVisit(id: string): Promise<ErrorCode | null> {
   const { error } = await supabase.rpc("cancel_appointment", { p_appointment_id: id });
   return error ? databaseError(error.message) : null;
 }
+
+export async function rescheduleVisit(id: string, slotId: string): Promise<ErrorCode | null> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reschedule_appointment", { p_appointment_id: id, p_slot_id: slotId });
+  return error ? databaseError(error.message) : null;
+}

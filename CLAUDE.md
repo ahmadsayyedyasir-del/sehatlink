@@ -1,6 +1,6 @@
 # CLAUDE.md: SehatLink
 
-File version: 11 (2 January 2027)
+File version: 12 (2 January 2027)
 
 Read this file fully before every task. If `AGENTS.md` exists in the root, read it too: it points to the documentation of the installed Next.js version. When your memory and the installed docs disagree, the installed docs win.
 
@@ -47,7 +47,7 @@ Ask before adding any dependency that is not in this table, except the official 
 app/
   (public)/            landing, symptom checker, doctor list and profile
   (auth)/              sign-in, sign-up
-  patient/             appointments, intake
+  patient/             appointments, change of time, intake, health record, reminders
   doctor/              dashboard, appointment detail
   admin/               doctor approval
   api/v1/              route handlers (thin: validate, call lib, respond)
@@ -57,11 +57,13 @@ lib/
   supabase/            browser, server and admin clients
   triage/              emergency rules, embeddings, classifier, model.json
   ranking/             doctor scoring
-  booking/             booking and cancelling
+  booking/             booking, cancelling and changing the time
+  history/             the health record and saved symptom checks
+  visits/              notes, ratings and reminders
   intake/              question sets and summary builder
   i18n/                one file for each feature, holding English and Urdu, and the helpers
   validation/          Zod schemas
-  admin/, doctors/, visits/, api/, supabase/, time.ts, health.ts
+  admin/, doctors/, api/, supabase/, time.ts, health.ts
 data/                  symptom_examples.json and danger_examples.json (training), symptom_holdout.json
                        (scored, never trained on), symptom_test.csv (human-written test), DATA_NOTES.md
 scripts/               seed, model download, train, evaluate
@@ -127,6 +129,7 @@ Rules that must hold in the database itself, not only in code:
 11. **No stored summary.** `intake_responses` keeps the answers only. The app builds the summary from them when the doctor opens the visit.
 12. **Ratings.** Stars only, no text. One for each appointment, written only by `rate_visit(p_appointment_id, p_stars)`: the visit's own patient, and only after it is completed. A trigger keeps `doctors.rating_avg` and `rating_count`. A patient reads only their own rating. Never seed or invent ratings.
 13. **Doctor review.** `list_doctors_for_review()` is the only way to read `licence_no`, `approved_at` and the approver's name, and only for an admin.
+14. **Changing the time of a visit.** `reschedule_appointment(p_appointment_id, p_slot_id)` allows only the visit's own patient, only a booked visit that has not started, and only a free future time of the same approved doctor that does not overlap another booked visit of that patient. The visit keeps its id, so its symptom check and intake answers stay. It raises `NOT_FOUND`, `NOT_RESCHEDULABLE`, `SLOT_IN_PAST`, `TIME_OVERLAP` or `SLOT_TAKEN`, and is logged in `audit_log`.
 
 ## 7. API conventions
 
@@ -142,6 +145,8 @@ Base path `/api/v1`. JSON only. Success: `{ "data": ... }`. Failure: `{ "error":
 | `POST /appointments` | Patient | Book. `409 SLOT_TAKEN` if already booked |
 | `GET /appointments` | Patient, Doctor | Own appointments |
 | `POST /appointments/:id/cancel` | Patient | Cancel a future booking |
+| `POST /appointments/:id/reschedule` | Patient | Body `{ slotId }`. Move a future booking to a free time of the same doctor. `409 NOT_RESCHEDULABLE`, `SLOT_TAKEN`, `SLOT_IN_PAST` or `TIME_OVERLAP` |
+| `DELETE /symptom-checks/:id` | Patient | Delete an own saved check. `409 CHECK_IN_USE` while a visit that is not cancelled uses it |
 | `GET`, `PUT /appointments/:id/intake` | Patient writes, Doctor reads | Intake answers and summary |
 | `PUT /appointments/:id/notes` | Doctor | Visit note, follow-up date |
 | `POST /appointments/:id/complete` | Doctor | Mark completed |
@@ -237,11 +242,11 @@ TASK REPORT
 
 ## 13. Scope for Monday 4 January 2027
 
-**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, ratings (stars only, after a completed visit), every one of these screens in Urdu and English.
+**In scope:** sign-up and sign-in, three roles, symptom checker with emergency check, ranked doctors with reasons, slots, booking and cancelling, intake form with summary (a form, not a chat), doctor dashboard with notes, simple appointment history, doctor approval, ratings (stars only, after a completed visit), changing the time of a visit, reminders shown inside the app (a coming visit and a follow-up date), a health record page with completed visits and saved symptom checks, every one of these screens in Urdu and English.
 
 No new features after Sunday 3 January, 2 pm.
 
-**After Monday (do not build now):** email reminders, rescheduling, written reviews, no-show prediction, follow-up reminders, WhatsApp or SMS, live updates, clinic staff accounts, deployment, 80% coverage, payment, voice.
+**After Monday (do not build now):** email reminders, written reviews, no-show prediction, WhatsApp or SMS, live updates, clinic staff accounts, deployment, 80% coverage, payment, voice.
 
 ## 14. Never change without the developer's approval
 

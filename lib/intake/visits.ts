@@ -8,6 +8,14 @@ import { answersSchema } from "@/lib/validation/intake";
 import { questionsFor, type Answers } from "./questions";
 import { checkIntake, type IntakeSafety } from "./safety";
 
+/** The visits whose form was filled. The database returns the caller's own rows. */
+export async function listAnsweredIds(): Promise<Set<string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("intake_responses").select("appointment_id");
+  if (error) throw new Error("Intake could not be read");
+  return new Set((data as { appointment_id: string }[]).map((row) => row.appointment_id));
+}
+
 /** The patient's own visit with its form, or null. */
 export async function getIntake(appointmentId: string, patientId: string) {
   const supabase = await createClient();

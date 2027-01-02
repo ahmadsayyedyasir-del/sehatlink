@@ -286,4 +286,15 @@ One holdout sentence says only that an arm "was broken" and no longer straighten
 
 - The approved doctors on the admin page are in a closed section.
 - Urdu times use صبح (5:00 to 11:59), دوپہر (to 15:59), شام (to 18:59) and رات instead of AM and PM.
-- One database test leaves four audit log rows behind on each run.
+- One database test left four audit log rows behind on each run. Fixed in Step 8: the test cleanup removes the log rows by test user.
+
+## 2 January 2027: change the time, reminders, health record
+
+- The scope was added by the developer on 2 January. The database function is in `0005_reschedule.sql`.
+- The doctor page and the new page share `SlotPicker`. The doctor page's HTML was compared before and after in ten states and was the same.
+- The doctor gets no message when a patient moves a visit. The dashboard shows the new time.
+- "Your old time is still kept" is said only after a refusal. After a lost answer the app cannot know whether the visit moved, so it does not say it.
+- Reminders are worked out when `/patient` is opened. Nothing is stored or sent.
+- A follow-up reminder ends when there is a later booked or completed visit with the same doctor. A visit with another doctor of the same specialty does not end it.
+- The health record shows a saved check's specialties, not its urgency.
+- `/patient/reschedule` and `/patient/history` use the app's shared loading and error screens.

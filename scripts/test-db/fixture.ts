@@ -182,7 +182,9 @@ export function createFixture() {
       await remove("doctors", "id", doctorIds);
       await remove("clinics", "id", clinicIds);
       await remove("specialties", "id", specialtyCreated ? [specialtyId] : []);
-      // The log rows written by the actions above.
+      // The log rows written by the actions above. Every action of a test user is the test's, also
+      // on a visit that a test already deleted.
+      await remove("audit_log", "actor_id", userIds);
       await remove("audit_log", "entity_id", [...appointmentIds, ...doctorIds]);
       for (const id of userIds) {
         check(await admin.auth.admin.deleteUser(id), "delete user");

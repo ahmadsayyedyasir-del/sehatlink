@@ -25,6 +25,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/pat
   const { upcoming, past } = splitVisits(visits, new Date());
   const b = t.booking;
   const booked = upcoming.find((visit) => visit.id === query.booked);
+  const moved = upcoming.find((visit) => visit.id === query.moved);
 
   return (
     <>
@@ -38,17 +39,29 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/pat
         </div>
       )}
 
+      {moved && (
+        <div className="mt-4">
+          <Alert tone="success">{b.moved}</Alert>
+        </div>
+      )}
+
       <h2 className="mt-6 text-lg font-semibold">{b.upcoming}</h2>
       <div className="mt-2 flex flex-col gap-4">
         {upcoming.length === 0 && <EmptyState title={b.noUpcomingTitle} text={b.noUpcomingText} />}
         {upcoming.map((visit) => (
-          <VisitCard key={visit.id} visit={visit} language={language} t={t} highlight={visit === booked}>
+          <VisitCard key={visit.id} visit={visit} language={language} t={t} highlight={visit === booked || visit === moved}>
             <div className="mt-2">
               <Link href={`/patient/intake/${visit.id}`} className={buttonClass("secondary")}>
                 {t.intake.fill}
               </Link>
             </div>
-            <CancelButton visitId={visit.id} />
+            <CancelButton visitId={visit.id}>
+              {visit.doctor.hasPage && (
+                <Link href={`/patient/reschedule/${visit.id}`} className={buttonClass("secondary")}>
+                  {b.changeTime}
+                </Link>
+              )}
+            </CancelButton>
           </VisitCard>
         ))}
       </div>

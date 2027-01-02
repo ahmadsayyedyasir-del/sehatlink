@@ -19,6 +19,8 @@ Base path `/api/v1`. JSON only. Only the routes that exist are listed.
 | `TIME_OVERLAP` | 409 | The patient has a booked visit at that time |
 | `SLOT_IN_PAST` | 409 | The slot has started |
 | `NOT_CANCELLABLE` | 409 | Already cancelled, completed or started |
+| `NOT_RESCHEDULABLE` | 409 | The time of a cancelled, completed or started visit cannot change |
+| `CHECK_IN_USE` | 409 | A visit that is not cancelled uses the symptom check |
 | `NOT_COMPLETABLE` | 409 | The visit is not booked any more |
 | `TOO_EARLY` | 409 | A visit cannot be completed before its day |
 | `NOT_EDITABLE` | 409 | The intake form is closed for this visit |
@@ -140,6 +142,18 @@ Errors: `NOT_SIGNED_IN`, `WRONG_ROLE` (admin).
 Patient. No body. Answers `{ "data": { "id": "uuid", "status": "cancelled" } }`.
 
 Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND`, `NOT_CANCELLABLE`.
+
+## POST /appointments/:id/reschedule
+
+Patient. Body `{ "slotId": "uuid" }`. Moves the patient's own booked visit to a free time of the same doctor. The visit keeps its id, symptom check and intake answers. Answers `{ "data": { "id": "uuid" } }`.
+
+Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `INVALID_INPUT`, `NOT_FOUND` (not the caller's visit, or not a time of that approved doctor), `NOT_RESCHEDULABLE`, `SLOT_IN_PAST`, `TIME_OVERLAP`, `SLOT_TAKEN`. The old time is kept after every refusal.
+
+## DELETE /symptom-checks/:id
+
+Patient. No body. Deletes an own saved check. Answers `{ "data": { "id": "uuid" } }`.
+
+Errors: `NOT_SIGNED_IN`, `WRONG_ROLE`, `NOT_FOUND` (also another patient's check), `CHECK_IN_USE` (a visit that is not cancelled uses it).
 
 ## GET /appointments/:id/intake
 
